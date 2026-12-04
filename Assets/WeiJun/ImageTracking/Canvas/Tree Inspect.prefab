@@ -167,13 +167,13 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 6913553610627074098}
   - {fileID: 784693560866071508}
   - {fileID: 3546453331643004153}
   - {fileID: 5544787709544584852}
   - {fileID: 284062697443630516}
   - {fileID: 4174176677759212074}
   - {fileID: 6633488847718712075}
-  - {fileID: 6913553610627074098}
   - {fileID: 1065820542862430123}
   - {fileID: 1329083034375883528}
   - {fileID: 7072680565783669487}
@@ -1583,6 +1583,30 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TreeInspect
   panel: {fileID: 2140478037481444392}
+  treeNameText: {fileID: 0}
+  treeHealthText: {fileID: 0}
+  growthStageText: {fileID: 0}
+  treeConditionText: {fileID: 0}
+  hydrationText: {fileID: 0}
+  soilQualityText: {fileID: 0}
+  lightExposureText: {fileID: 0}
+  informationText: {fileID: 0}
+  recommendedFertiliserText: {fileID: 0}
+  waterFrequencyText: {fileID: 0}
+  timeSinceLastWateringText: {fileID: 0}
+  timeUntilNextStageText: {fileID: 0}
+  treeName: 
+  treeHealth: 
+  growthStage: 
+  treeCondition: 
+  hydration: 
+  soilQuality: 
+  lightExposure: 
+  information: 
+  recommendedFertiliser: 
+  waterFrequency: 
+  timeSinceLastWatering: 
+  timeUntilNextStage: 
 --- !u!1 &7387908979174986154
 GameObject:
   m_ObjectHideFlags: 0
