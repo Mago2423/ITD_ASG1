@@ -22,7 +22,7 @@ public class TreeInspect : MonoBehaviour
     public TMP_Text timeUntilNextStageText;
 
     public string treeName;
-    public string treeHealth;
+    public int treeHealth;
     public string growthStage;
     public string treeCondition;
     public string hydration;
@@ -33,6 +33,7 @@ public class TreeInspect : MonoBehaviour
     public string waterFrequency;
     public string timeSinceLastWatering;
     public string timeUntilNextStage;
+    public int GameDay;
 
     public void Start()
     {
@@ -41,6 +42,7 @@ public class TreeInspect : MonoBehaviour
     
     public void TogglePanel()
     {
+        UpdateTree();
         panel.SetActive(!panel.activeSelf);
     }
 
@@ -48,7 +50,7 @@ public class TreeInspect : MonoBehaviour
     public class Tree
     {
         public string treeName;
-        public string treeHealth;
+        public int treeHealth;
         public string growthStage;
         public string treeCondition;
         public string hydration;
@@ -59,6 +61,7 @@ public class TreeInspect : MonoBehaviour
         public string waterFrequency;
         public string timeSinceLastWatering;
         public string timeUntilNextStage;
+        public int GameDay;
     }
 
     public void CreateTree()
@@ -77,6 +80,7 @@ public class TreeInspect : MonoBehaviour
         tree.waterFrequency = waterFrequency;
         tree.timeSinceLastWatering = timeSinceLastWatering;
         tree.timeUntilNextStage = timeUntilNextStage;
+        tree.GameDay = GameDay;
 
         var json = JsonUtility.ToJson(tree);
 
@@ -134,6 +138,7 @@ public class TreeInspect : MonoBehaviour
         tree.waterFrequency = waterFrequency;
         tree.timeSinceLastWatering = timeSinceLastWatering;
         tree.timeUntilNextStage = timeUntilNextStage;
+        tree.GameDay = GameDay;
 
         var json = JsonUtility.ToJson(tree);
 

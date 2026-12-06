@@ -1552,7 +1552,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
+  m_PresetInfoIsWorld: 1
 --- !u!114 &8390096968739987829
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1596,7 +1596,7 @@ MonoBehaviour:
   timeSinceLastWateringText: {fileID: 0}
   timeUntilNextStageText: {fileID: 0}
   treeName: 
-  treeHealth: 
+  treeHealth: 0
   growthStage: 
   treeCondition: 
   hydration: 
@@ -1607,6 +1607,7 @@ MonoBehaviour:
   waterFrequency: 
   timeSinceLastWatering: 
   timeUntilNextStage: 
+  GameDay: 0
 --- !u!1 &7387908979174986154
 GameObject:
   m_ObjectHideFlags: 0
