@@ -3,6 +3,7 @@ using TMPro;
 using Firebase.Auth;
 using Firebase.Extensions;
 using Firebase.Database;
+using System;
 
 public class TreeInspect : MonoBehaviour
 {
@@ -34,6 +35,9 @@ public class TreeInspect : MonoBehaviour
     public string timeSinceLastWatering;
     public string timeUntilNextStage;
     public int GameDay;
+    public int GrowthStageNO;
+
+    public TreeHealth treeHealthScript;
 
     public void Start()
     {
@@ -42,9 +46,74 @@ public class TreeInspect : MonoBehaviour
     
     public void TogglePanel()
     {
-        UpdateTree();
+        ReadTree();
         panel.SetActive(!panel.activeSelf);
     }
+
+    public void UpdateData(Action onComplete)
+    {
+        UpdateHiddenInfo(() =>
+        {
+            UpdateTree(() =>
+            {
+                Debug.Log("Both Firebase updates completed!");
+
+                Debug.Log("Update Data Ran");
+
+                onComplete?.Invoke();
+            });
+        });
+    }
+
+    [System.Serializable]
+    public class HiddenInfo
+    {
+        public int GrowthStageNO;
+    }
+
+    public void UpdateValueHiddenInfo(HiddenInfo hiddenInfo)
+    {
+        GrowthStageNO = hiddenInfo.GrowthStageNO;
+
+        Debug.Log("UpdateValueHiddenInfo Ran");
+    }
+
+    public void UpdateHiddenInfo(Action onComplete)
+    {
+        //Change Growth Stage to number for calculation
+        treeHealthScript.CalculateGrowthStage();
+
+        var hiddenInfo = new HiddenInfo();
+        hiddenInfo.GrowthStageNO = GrowthStageNO;
+        var json = JsonUtility.ToJson(hiddenInfo);
+
+        FirebaseDatabase.DefaultInstance
+            .GetReference("hiddenInfo")
+            .SetRawJsonValueAsync(json)
+            .ContinueWithOnMainThread(task =>
+            {
+                if (task.IsFaulted)
+                {
+                    Debug.LogError(task.Exception);
+                    return;
+                }
+                if (task.IsCanceled)
+                {
+                    Debug.LogError("Hidden info update was cancelled!");
+                    return;
+                }
+                else
+                {
+                    UpdateValueHiddenInfo(hiddenInfo);
+                    Debug.Log("Hidden info updated successfully!");
+
+                    Debug.Log("Update Hidden Info Ran");
+
+                    onComplete?.Invoke();
+                }
+            });
+    }
+    
 
     [System.Serializable]
     public class Tree
@@ -64,66 +133,86 @@ public class TreeInspect : MonoBehaviour
         public int GameDay;
     }
 
-    public void CreateTree()
+    public void UpdateValues(Tree tree)
     {
-        var tree = new Tree();
+        treeHealth = tree.treeHealth;
+        growthStage = tree.growthStage;
+        treeName = tree.treeName;
+        treeCondition = tree.treeCondition;
+        hydration = tree.hydration;
+        soilQuality = tree.soilQuality;
+        lightExposure = tree.lightExposure;
+        information = tree.information;
+        recommendedFertiliser = tree.recommendedFertiliser;
+        waterFrequency = tree.waterFrequency;
+        timeSinceLastWatering = tree.timeSinceLastWatering;
+        timeUntilNextStage = tree.timeUntilNextStage;
+        GameDay = tree.GameDay;
 
-        tree.treeName = treeName;
-        tree.treeHealth = treeHealth;
-        tree.growthStage = growthStage;
-        tree.treeCondition = treeCondition;
-        tree.hydration = hydration;
-        tree.soilQuality = soilQuality;
-        tree.lightExposure = lightExposure;
-        tree.information = information;
-        tree.recommendedFertiliser = recommendedFertiliser;
-        tree.waterFrequency = waterFrequency;
-        tree.timeSinceLastWatering = timeSinceLastWatering;
-        tree.timeUntilNextStage = timeUntilNextStage;
-        tree.GameDay = GameDay;
-
-        var json = JsonUtility.ToJson(tree);
-
-        FirebaseDatabase.DefaultInstance
-            .GetReference("tree")
-            .SetRawJsonValueAsync(json);
+        Debug.Log("Tree values Ran");
     }
 
-    public void ReadTree()
+    public void ReadTree(Action<bool> onComplete = null)
     {
         FirebaseDatabase.DefaultInstance
             .GetReference("tree")
-            .GetValueAsync().ContinueWithOnMainThread(task =>
+            .GetValueAsync()
+            .ContinueWithOnMainThread(task =>
             {
                 if (task.IsFaulted)
                 {
                     Debug.LogError(task.Exception);
+                    onComplete?.Invoke(false);
+                    return;
                 }
-                else if (task.IsCompleted)
+
+                if (task.IsCanceled)
                 {
-                    DataSnapshot snapshot = task.Result;
-
-                    var json = snapshot.GetRawJsonValue();
-
-                    Tree tree = JsonUtility.FromJson<Tree>(json);
-
-                    treeNameText.text = $"Tree Name: {tree.treeName}";
-                    treeHealthText.text = $"Tree Health: {tree.treeHealth}";
-                    growthStageText.text = $"Growth Stage: {tree.growthStage}";
-                    treeConditionText.text = $"Tree Condition: {tree.treeCondition}";
-                    hydrationText.text = $"Hydration: {tree.hydration}";
-                    soilQualityText.text = $"Soil Quality: {tree.soilQuality}";
-                    lightExposureText.text = $"Light Exposure: {tree.lightExposure}";
-                    informationText.text = $"Information: {tree.information}";
-                    recommendedFertiliserText.text = $"Recommended Fertiliser: {tree.recommendedFertiliser}";
-                    waterFrequencyText.text = $"Water Frequency: {tree.waterFrequency}";
-                    timeSinceLastWateringText.text = $"Time Since Last Watering: {tree.timeSinceLastWatering}";
-                    timeUntilNextStageText.text = $"Time Until Next Stage: {tree.timeUntilNextStage}";
+                    Debug.LogError("Tree read was cancelled.");
+                    onComplete?.Invoke(false);
+                    return;
                 }
+
+                DataSnapshot snapshot = task.Result;
+
+                if (snapshot == null || !snapshot.Exists)
+                {
+                    Debug.LogError("Tree data does not exist at Firebase path 'tree'.");
+                    onComplete?.Invoke(false);
+                    return;
+                }
+
+                string json = snapshot.GetRawJsonValue();
+
+                Tree tree = JsonUtility.FromJson<Tree>(json);
+
+                UpdateValues(tree);
+
+                treeNameText.text = $"Tree Name: {tree.treeName}";
+                treeHealthText.text = $"Tree Health: {tree.treeHealth}";
+                growthStageText.text = $"Growth Stage: {tree.growthStage}";
+                treeConditionText.text = $"Tree Condition: {tree.treeCondition}";
+                hydrationText.text = $"Hydration: {tree.hydration}";
+                soilQualityText.text = $"Soil Quality: {tree.soilQuality}";
+                lightExposureText.text = $"Light Exposure: {tree.lightExposure}";
+                informationText.text = $"Information: {tree.information}";
+                recommendedFertiliserText.text = $"Recommended Fertiliser: {tree.recommendedFertiliser}";
+                waterFrequencyText.text = $"Water Frequency: {tree.waterFrequency}";
+                timeSinceLastWateringText.text = $"Time Since Last Watering: {tree.timeSinceLastWatering}";
+                timeUntilNextStageText.text = $"Time Until Next Stage: {tree.timeUntilNextStage}";
+
+                Debug.Log("Read Tree Ran");
+
+                onComplete?.Invoke(true);
             });
     }
-    public void UpdateTree()
+    public void UpdateTree(Action onComplete)
     {
+        // Check tree condition for update tree health
+        treeHealthScript.CalculateTreeCondition();
+        // Save updated health to Firebase
+        treeHealthScript.UpdateTreeHealth();
+        
         var tree = new Tree();
 
         tree.treeName = treeName;
@@ -139,7 +228,6 @@ public class TreeInspect : MonoBehaviour
         tree.timeSinceLastWatering = timeSinceLastWatering;
         tree.timeUntilNextStage = timeUntilNextStage;
         tree.GameDay = GameDay;
-
         var json = JsonUtility.ToJson(tree);
 
         FirebaseDatabase.DefaultInstance
@@ -150,12 +238,44 @@ public class TreeInspect : MonoBehaviour
                 if (task.IsFaulted)
                 {
                     Debug.LogError(task.Exception);
+                    return;
+                }
+                if (task.IsCanceled)
+                {
+                    Debug.LogError("Tree update was cancelled!");
+                    return;
                 }
                 else
                 {
                     Debug.Log("Tree updated successfully!");
-                    ReadTree();
+                    //update data of tree for endofdaypanel - works with update tree
+                    treeHealthScript.UpdateEndDayPanel();
+
+                    Debug.Log("Update Tree Ran");
+
+                    onComplete?.Invoke();
                 }
             });
     }
+
+
+    public void SetDefaultTreeValues()
+    {
+        treeName = "My Tree";
+        treeHealth = 20;
+        growthStage = "Seedling";
+        treeCondition = "Excellent";
+        hydration = "High";
+        soilQuality = "Good";
+        lightExposure = "High";
+        information = "A healthy young tree.";
+        recommendedFertiliser = "Compost";
+        waterFrequency = "Every 2 days";
+        timeSinceLastWatering = "Just watered";
+        timeUntilNextStage = "7 days";
+        GameDay = 0;
+
+        Debug.Log("Default tree values assigned!");
+    }
+
 }

@@ -3,6 +3,8 @@ using TMPro;
 using Firebase.Auth;
 using Firebase.Extensions;
 using Firebase.Database;
+using UnityEngine.SceneManagement;
+using System;
 
 public class TreeHealth : MonoBehaviour
 {
@@ -32,42 +34,41 @@ public class TreeHealth : MonoBehaviour
         GameoverScreen.SetActive(false);
     }
 
-
+    
     public void DaySkip()
     {
-        // Save updated health to Firebase
-        UpdateTreeHealth();
-
-        SaveTreeHealth();
-
-        // Increase game day
-        treeInspect.GameDay += 1;
-
-        //reads firebase and updates most tree values
-        treeInspect.UpdateTree();
-
-        //update data of tree for endofdaypanel - works with update tree
-        UpdateEndDayPanel();
-
-        // Check if tree health has reached 0
-        if (treeInspect.treeHealth <= 0)
+        treeInspect.ReadTree(success =>
         {
-            TotalScoreCalculate();
-            GameoverScreen.SetActive(true);
-        }
+            if (!success)
+                return;
 
-        else if (treeInspect.GameDay >= 100)
-        {
-            //winning screen
-            WinScreen.SetActive(true);
-        }
-        else
-        {
+            // Increase game day
+            treeInspect.GameDay += 1;
 
-            // Show end of day panel
-            endOfDayPanel.SetActive(!endOfDayPanel.activeSelf);
-        }
+            // Update hidden info and tree data
+            treeInspect.UpdateData(() =>
+            {
+                // Check health after updating
+                if (treeInspect.treeHealth <= 0)
+                {
+                    TotalScoreCalculate();
+                    GameoverScreen.SetActive(true);
+                    Debug.Log("Toggle GameoverPanel");
+                }
+                else if (treeInspect.GameDay >= 100)
+                {
+                    WinScreen.SetActive(true);
+                    Debug.Log("Toggle WinPanel");
+                }
+                else
+                {
+                    endOfDayPanel.SetActive(true);
+                    Debug.Log("Toggle EndofDayPanel");
+                }
 
+                Debug.Log("DaySkip Ran");
+            });
+        });
     }
 
     public void ToggleEndOfDayPanel()
@@ -76,8 +77,16 @@ public class TreeHealth : MonoBehaviour
         endOfDayPanel.SetActive(!endOfDayPanel.activeSelf);
     }
 
+    public void BackToMenu()
+    {
+        //this panel includes the days data
+        ResetTree();
+        SceneManager.LoadScene("MenuScene");
+    }
+
     public void CalculateTreeCondition()
     {
+        totalScore = 0;
         if (treeInspect.soilQuality == "Bad" ||
             treeInspect.hydration == "Low" ||
             treeInspect.lightExposure == "Low")
@@ -86,60 +95,59 @@ public class TreeHealth : MonoBehaviour
         }
         else
         {
-            totalScore = 0;
 
             // Soil quality
-            if (treeInspect.soilQuality == "Excellent") 
+            switch (treeInspect.soilQuality)
             {
-                totalScore += 3;
-            }
-            else if (treeInspect.soilQuality == "Good") 
-            {
-                totalScore += 2;
-            }
-            else 
-            {
-                totalScore += 1;
+                case "Excellent":
+                    totalScore += 3;
+                    break;
+                case "Good":
+                    totalScore += 2;
+                    break;
+                default:
+                    totalScore += 1;
+                    break;
             }
 
             // Hydration
-            if (treeInspect.hydration == "High") 
+            switch (treeInspect.hydration)
             {
-                totalScore += 3;
-            }
-            else if (treeInspect.hydration == "Medium") 
-            {
-                totalScore += 2;
-            }
-            else 
-            {
-                totalScore += 1;
+                case "High":
+                    totalScore += 3;
+                    break;
+                case "Medium":
+                    totalScore += 2;
+                    break;
+                default:
+                    totalScore += 1;
+                    break;
             }
             // Sunlight
-            if (treeInspect.lightExposure == "High") 
+            switch (treeInspect.lightExposure)
             {
-                totalScore += 3;
-            }
-            else if (treeInspect.lightExposure == "Medium") 
-            {
-                totalScore += 2;
-            }
-            else 
-            {
-                totalScore += 1;
+                case "High":
+                    totalScore += 3;
+                    break;
+                case "Medium":
+                    totalScore += 2;
+                    break;
+                default:
+                    totalScore += 1;
+                    break;
             }
 
-            if (totalScore == 9)
+            switch (totalScore)
             {
-                treeInspect.treeCondition = "Excellent";
-            }
-            else if (totalScore >= 6)
-            {
-                treeInspect.treeCondition = "Good";
-            }
-            else
-            {
-                treeInspect.treeCondition = "Bad";
+                case >= 8:
+                    treeInspect.treeCondition = "Excellent";
+                    break;
+                case >= 4:
+                    treeInspect.treeCondition = "Good";
+                    break;
+                default:
+                    treeInspect.treeCondition = "Bad";
+                    break;
             }
         }
 
@@ -148,22 +156,22 @@ public class TreeHealth : MonoBehaviour
 
     public void CalculateGrowthStage()
     {
-        growthStageNO = 0;
+        treeInspect.GrowthStageNO = 0;
         if (treeInspect.growthStage == "Adult") 
             {
-                growthStageNO = 3;
+                treeInspect.GrowthStageNO = 3;
             }
-            else if (treeInspect.growthStage == "Good") 
+            else if (treeInspect.growthStage == "Sapling") 
             {
-                growthStageNO = 2;
+                treeInspect.GrowthStageNO = 2;
             }
-            else if (treeInspect.growthStage == "Good")
+            else if (treeInspect.growthStage == "Sprout")
             {
-                growthStageNO = 1;
+                treeInspect.GrowthStageNO = 1;
             }
             else
             {
-                growthStageNO = 0;
+                treeInspect.GrowthStageNO = 0;
             }
     }
 
@@ -182,6 +190,17 @@ public class TreeHealth : MonoBehaviour
 
     public void ResetTree()
     {
+        treeInspect.SetDefaultTreeValues();
+
+        treeInspect.UpdateTree(() =>
+        {
+            Debug.Log("Tree reset successfully!");
+
+            // Return to menu after saving
+            SceneManager.LoadScene("MenuScene");
+        });
+
+        Debug.Log("ResetTree Ran");
         //restart buton
         //reset json of tree data to default
         //send back to menu
@@ -196,19 +215,14 @@ public class TreeHealth : MonoBehaviour
         EndDaySoilQuality.text = "Soil Quality: " + treeInspect.soilQuality;
         EndDayLightExposure.text = "Sunlight: " + treeInspect.lightExposure;
         EndDayGameDay.text = "Day: " + treeInspect.GameDay;
-    }
 
-    public void SaveTreeHealth()
-    {
-        FirebaseDatabase.DefaultInstance
-            .GetReference("tree")
-            .Child("treeHealth")
-            .SetValueAsync(treeInspect.treeHealth);
+        Debug.Log("UpdateEndDayPanel Ran");
     }
     public void TotalScoreCalculate()
     {
         int TotalScore = 0;
-        TotalScore = totalScore*treeInspect.GameDay*growthStageNO;
+        CalculateGrowthStage();
+        TotalScore = totalScore*treeInspect.GameDay*treeInspect.GrowthStageNO;
         EndGameScore.text = $"Score: {TotalScore}";
     }
 }
