@@ -7,10 +7,16 @@ public class TreeWatering : MonoBehaviour
 {
     public TreeInspect treeInspect;
     public TreeHealth treeHealth;
-    bool OverWatered = false;
-    bool UnderWatered = false;
-    int UnderWateredMultiplier = 1;
-    int WateringAmount = 20;
+    public GameObject OverWateredEffectPrefab;
+    public GameObject UnderWateredEffectPrefab;
+    private GameObject CurrentTreeParticleEffect;
+
+    public GameObject WateringCanPrefab;
+    public GameObject SprinklerPrefab;
+
+    public Vector3 WateringEquipmentPosition;
+    public Quaternion WateringEquipmentRotation;
+    public Transform WateringSpawnPoint;
 
     public void WaterTree()
     {
@@ -19,62 +25,68 @@ public class TreeWatering : MonoBehaviour
             if (!success)
                 return;
 
-            WateringEquipment();
+            // Update hydration
+            treeInspect.HydrationValue += treeInspect.WateringAmount;
 
-            //check what hydration the tree has after watering
+            // Check hydration condition
             UpdateHydration();
 
-            //Update Particle effects based on hydration
+            // Spawn particle effects at equipment position
             TreeParticleEffects();
 
-            // Update the tree data in Firebase
+            // Update Firebase
             treeInspect.UpdateData(() =>
             {
                 Debug.Log("Tree watered successfully.");
-                // The UI of the Watering and hydration conditions here
             });
         });
     }
 
-    public void WateringEquipment()
+
+    public void SpawnWateringCan()
     {
+        treeInspect.WateringAmount = 20; // Set the watering amount for the watering can
+        treeInspect.EquippedItem = "Watering Can";
 
-        //iniciate the watering equipment ontop of the tree and have particle effects before hiding or destroying object
+        GameObject equipment = Instantiate(
+            WateringCanPrefab,
+            WateringSpawnPoint.position,
+            WateringSpawnPoint.rotation
+        );
 
+        // Save its position
+        WateringEquipmentPosition = equipment.transform.position;
 
-        // Check if the player has the watering can equipped
-        if (treeInspect.EquippedItem == "Watering Can")
-        {
-            WateringAmount = 20; // Set the watering amount for the watering can
-        }
-        else if (treeInspect.EquippedItem == "Sprinkler")
-        {
-            WateringAmount = 50; // Set the watering amount for the sprinkler
-        }
-        else
-        {
-            Debug.LogWarning("No valid watering equipment equipped.");
-            WateringAmount = 0; // No watering if no valid equipment is equipped
-        }
-        // Increase hydration by WateringAmount
-        treeInspect.HydrationValue += WateringAmount;
-
-        Debug.Log("WateringEquipment Ran. Hydration Value: " + treeInspect.HydrationValue);
+        Debug.Log("Watering Can spawned.");
     }
 
+    public void SpawnSprinkler()
+    {
+        treeInspect.WateringAmount = 50; // Set the watering amount for the Sprinkler
+        treeInspect.EquippedItem = "Sprinkler";
+
+        GameObject equipment = Instantiate(
+            SprinklerPrefab,
+            WateringSpawnPoint.position,
+            WateringSpawnPoint.rotation
+        );
+        
+        // Save its position
+        WateringEquipmentPosition = equipment.transform.position;
+
+        Debug.Log("Sprinkler spawned.");
+    }
     public void UpdateHydration()
     {
-
-        treeInspect.HydrationValue -= treeInspect.DehydrationRate * treeInspect.GrowthStageNO;
-        OverWatered = false;
-        UnderWatered = false;
+        treeInspect.OverWatered = false;
+        treeInspect.UnderWatered = false;
         if (treeInspect.GrowthStageNO == 1) // Seedling
         {
             switch (treeInspect.HydrationValue)
             {
                 case >= 90:
                     treeInspect.hydration = "Poor";
-                    OverWatered = true;
+                    treeInspect.OverWatered = true;
                     break;
                 case >=50:
                     treeInspect.hydration = "Excellent";
@@ -84,7 +96,7 @@ public class TreeWatering : MonoBehaviour
                     break;
                 default:
                     treeInspect.hydration = "Poor";
-                    UnderWatered = true;
+                    treeInspect.UnderWatered = true;
                     break;
             }
         }
@@ -94,7 +106,7 @@ public class TreeWatering : MonoBehaviour
             {
                 case >= 220:
                     treeInspect.hydration = "Poor";
-                    OverWatered = true;
+                    treeInspect.OverWatered = true;
                     break;
                 case >=140:
                     treeInspect.hydration = "Excellent";
@@ -104,7 +116,7 @@ public class TreeWatering : MonoBehaviour
                     break;
                 default:
                     treeInspect.hydration = "Poor";
-                    UnderWatered = true;
+                    treeInspect.UnderWatered = true;
                     break;
             }
         }
@@ -114,7 +126,7 @@ public class TreeWatering : MonoBehaviour
             {
                 case >= 500:
                     treeInspect.hydration = "Poor";
-                    OverWatered = true;
+                    treeInspect.OverWatered = true;
                     break;
                 case >=350:
                     treeInspect.hydration = "Excellent";
@@ -124,7 +136,7 @@ public class TreeWatering : MonoBehaviour
                     break;
                 default:
                     treeInspect.hydration = "Poor";
-                    UnderWatered = true;
+                    treeInspect.UnderWatered = true;
                     break;
             }
         }
@@ -134,7 +146,7 @@ public class TreeWatering : MonoBehaviour
             {
                 case >= 850:
                     treeInspect.hydration = "Poor";
-                    OverWatered = true;
+                    treeInspect.OverWatered = true;
                     break;
                 case >=550:
                     treeInspect.hydration = "Excellent";
@@ -144,24 +156,40 @@ public class TreeWatering : MonoBehaviour
                     break;
                 default:
                     treeInspect.hydration = "Poor";
-                    UnderWatered = true;
+                    treeInspect.UnderWatered = true;
                     break;
             }
         }
 
         Debug.Log("UpdateHydration Ran");
-        //check what is the dehydration rate after watering
-        DehydrationDay();
     }
 
     public void DehydrationDay()
     {
-        UnderWateredMultiplier = 1;
-        treeInspect.DehydrationRate = 0; // Dehydration rate per day
+        treeInspect.UnderWateredMultiplier = 2;
+        treeInspect.DehydrationRate = 1; // Dehydration rate per day
 
-        if (UnderWatered == true || OverWatered == true)
+        switch (treeInspect.GrowthStageNO)
         {
-            treeInspect.DehydrationRate = UnderWateredMultiplier * treeInspect.GrowthStageNO * treeInspect.DehydrationRate;
+            case 1: // Seedling
+                treeInspect.DehydrationRate = 5;
+                break;
+            case 2: // Sprout
+                treeInspect.DehydrationRate = 10;
+                break;
+            case 3: // Sapling
+                treeInspect.DehydrationRate = 15;
+                break;
+            case 4: // Juvenile
+                treeInspect.DehydrationRate = 20;
+                break;
+        }
+    
+
+
+        if (treeInspect.UnderWatered == true || treeInspect.OverWatered == true)
+        {
+            treeInspect.DehydrationRate = treeInspect.UnderWateredMultiplier * treeInspect.GrowthStageNO * treeInspect.DehydrationRate;
             treeInspect.HydrationValue -= treeInspect.DehydrationRate;
         }
 
@@ -171,6 +199,8 @@ public class TreeWatering : MonoBehaviour
             treeInspect.HydrationValue -= treeInspect.DehydrationRate;
         }
 
+        UpdateHydration(); // Update hydration after applying dehydration
+
         Debug.Log("DehydrationDay Ran. Dehydration Rate: " + treeInspect.DehydrationRate + " Hydration Value: " + treeInspect.HydrationValue);
 
     }
@@ -178,20 +208,36 @@ public class TreeWatering : MonoBehaviour
     //place in day skip. to show tree condition after hydration is updated.
     public void TreeParticleEffects()
     {
-        if (OverWatered)
+        // Destroy previous particle effect
+        if (CurrentTreeParticleEffect != null)
         {
-            // Trigger overwatering particle effect
-            Debug.Log("Tree is overwatered! Triggering overwatering particle effect.");
+            Destroy(CurrentTreeParticleEffect);
         }
-        else if (UnderWatered)
+
+        if (treeInspect.OverWatered)
         {
-            // Trigger underwatering particle effect
-            Debug.Log("Tree is underwatered! Triggering underwatering particle effect.");
+            CurrentTreeParticleEffect = Instantiate(
+                OverWateredEffectPrefab,
+                WateringEquipmentPosition,
+                WateringEquipmentRotation
+            );
+
+            Debug.Log("Tree is overwatered!");
+        }
+        else if (treeInspect.UnderWatered)
+        {
+            CurrentTreeParticleEffect = Instantiate(
+                UnderWateredEffectPrefab,
+                WateringEquipmentPosition,
+                WateringEquipmentRotation
+            );
+
+            Debug.Log("Tree is underwatered!");
         }
         else
         {
-            // No particle effects needed
-            Debug.Log("Tree hydration is normal. No particle effects triggered.");
+            CurrentTreeParticleEffect = null;
+            Debug.Log("Tree hydration is normal.");
         }
 
         Debug.Log("TreeParticleEffects Ran");

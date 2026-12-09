@@ -26,7 +26,6 @@ public class TreeHealth : MonoBehaviour
 
     public int totalScore;
     public int growthStageNO;
-    bool GameOver = false;
 
     public void Start()
     {
@@ -55,11 +54,13 @@ public class TreeHealth : MonoBehaviour
                 {
                     TotalScoreCalculate();
                     GameoverScreen.SetActive(true);
+                    treeInspect.GameOver = true;
                     Debug.Log("Toggle GameoverPanel");
                 }
                 else if (treeInspect.GameDay >= 100)
                 {
                     WinScreen.SetActive(true);
+                    treeInspect.Win = true;
                     Debug.Log("Toggle WinPanel");
                 }
                 else
@@ -77,6 +78,14 @@ public class TreeHealth : MonoBehaviour
     {
         //this panel includes the days data
         endOfDayPanel.SetActive(!endOfDayPanel.activeSelf);
+        // Apply dehydration AFTER showing the panel
+        treeWatering.DehydrationDay();
+
+        // Save the dehydration changes
+        treeInspect.UpdateData(() =>
+        {
+            Debug.Log("Dehydration updated and saved.");
+        });
     }
 
     public void BackToMenu()

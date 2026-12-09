@@ -43,6 +43,13 @@ public class TreeInspect : MonoBehaviour
     public int HydrationValue;
     public int DehydrationRate;
     public string EquippedItem;
+    public bool OverWatered;
+    public bool UnderWatered;
+    public int UnderWateredMultiplier;
+    public int WateringAmount;
+    public bool GameOver;
+    public bool Win;
+    
 
     public TreeHealth treeHealthScript;
 
@@ -85,6 +92,12 @@ public class TreeInspect : MonoBehaviour
         public int HydrationValue;
         public int DehydrationRate;
         public string EquippedItem;
+        public bool OverWatered;
+        public bool UnderWatered;
+        public int UnderWateredMultiplier;
+        public int WateringAmount;
+        public bool GameOver;
+        public bool Win;
     }
 
     public void UpdateValueHiddenInfo(HiddenInfo hiddenInfo)
@@ -104,6 +117,12 @@ public class TreeInspect : MonoBehaviour
         hiddenInfo.HydrationValue = HydrationValue;
         hiddenInfo.DehydrationRate = DehydrationRate;
         hiddenInfo.EquippedItem = EquippedItem;
+        hiddenInfo.OverWatered = OverWatered;
+        hiddenInfo.UnderWatered = UnderWatered;
+        hiddenInfo.UnderWateredMultiplier = UnderWateredMultiplier;
+        hiddenInfo.WateringAmount = WateringAmount;
+        hiddenInfo.GameOver = GameOver;
+        hiddenInfo.Win = Win;
         var json = JsonUtility.ToJson(hiddenInfo);
 
         FirebaseDatabase.DefaultInstance
