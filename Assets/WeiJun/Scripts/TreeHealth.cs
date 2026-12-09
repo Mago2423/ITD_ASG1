@@ -22,6 +22,7 @@ public class TreeHealth : MonoBehaviour
     public GameObject GameoverScreen;
     public GameObject endOfDayPanel;
     public TreeInspect treeInspect;
+    public TreeWatering treeWatering;
 
     public int totalScore;
     public int growthStageNO;
@@ -37,6 +38,7 @@ public class TreeHealth : MonoBehaviour
     
     public void DaySkip()
     {
+        //read
         treeInspect.ReadTree(success =>
         {
             if (!success)
@@ -87,9 +89,9 @@ public class TreeHealth : MonoBehaviour
     public void CalculateTreeCondition()
     {
         totalScore = 0;
-        if (treeInspect.soilQuality == "Bad" ||
-            treeInspect.hydration == "Low" ||
-            treeInspect.lightExposure == "Low")
+        if (treeInspect.soilQuality == "Poor" ||
+            treeInspect.hydration == "Poor" ||
+            treeInspect.lightExposure == "Poor")
         {
             treeInspect.treeCondition = "Withering";
         }
@@ -113,10 +115,10 @@ public class TreeHealth : MonoBehaviour
             // Hydration
             switch (treeInspect.hydration)
             {
-                case "High":
+                case "Excellent":
                     totalScore += 3;
                     break;
-                case "Medium":
+                case "Good":
                     totalScore += 2;
                     break;
                 default:
@@ -126,10 +128,10 @@ public class TreeHealth : MonoBehaviour
             // Sunlight
             switch (treeInspect.lightExposure)
             {
-                case "High":
+                case "Excellent":
                     totalScore += 3;
                     break;
-                case "Medium":
+                case "Good":
                     totalScore += 2;
                     break;
                 default:
@@ -156,21 +158,21 @@ public class TreeHealth : MonoBehaviour
 
     public void CalculateGrowthStage()
     {
-        if (treeInspect.growthStage == "Adult") 
+        if (treeInspect.growthStage == "Juvenile") 
             {
-                treeInspect.GrowthStageNO = 3;
+                treeInspect.GrowthStageNO = 4;
             }
             else if (treeInspect.growthStage == "Sapling") 
             {
-                treeInspect.GrowthStageNO = 2;
+                treeInspect.GrowthStageNO = 3;
             }
             else if (treeInspect.growthStage == "Sprout")
             {
-                treeInspect.GrowthStageNO = 1;
+                treeInspect.GrowthStageNO = 2;
             }
             else
             {
-                treeInspect.GrowthStageNO = 0;
+                treeInspect.GrowthStageNO = 1;
             }
     }
 

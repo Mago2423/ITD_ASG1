@@ -9,6 +9,7 @@ public class TreeInspect : MonoBehaviour
 {
     public GameObject panel;
 
+    //Tree Inspect Panel TMP_Text references
     public TMP_Text treeNameText;
     public TMP_Text treeHealthText;
     public TMP_Text growthStageText;
@@ -22,6 +23,7 @@ public class TreeInspect : MonoBehaviour
     public TMP_Text timeSinceLastWateringText;
     public TMP_Text timeUntilNextStageText;
 
+    //Tree data variables
     public string treeName;
     public int treeHealth;
     public string growthStage;
@@ -35,7 +37,12 @@ public class TreeInspect : MonoBehaviour
     public string timeSinceLastWatering;
     public string timeUntilNextStage;
     public int GameDay;
+
+    //Hidden info variables
     public int GrowthStageNO;
+    public int HydrationValue;
+    public int DehydrationRate;
+    public string EquippedItem;
 
     public TreeHealth treeHealthScript;
 
@@ -75,6 +82,9 @@ public class TreeInspect : MonoBehaviour
     public class HiddenInfo
     {
         public int GrowthStageNO;
+        public int HydrationValue;
+        public int DehydrationRate;
+        public string EquippedItem;
     }
 
     public void UpdateValueHiddenInfo(HiddenInfo hiddenInfo)
@@ -91,6 +101,9 @@ public class TreeInspect : MonoBehaviour
 
         var hiddenInfo = new HiddenInfo();
         hiddenInfo.GrowthStageNO = GrowthStageNO;
+        hiddenInfo.HydrationValue = HydrationValue;
+        hiddenInfo.DehydrationRate = DehydrationRate;
+        hiddenInfo.EquippedItem = EquippedItem;
         var json = JsonUtility.ToJson(hiddenInfo);
 
         FirebaseDatabase.DefaultInstance
@@ -294,6 +307,10 @@ public class TreeInspect : MonoBehaviour
         timeSinceLastWatering = "Just watered";
         timeUntilNextStage = "7 days";
         GameDay = 0;
+
+        GrowthStageNO = 1;
+        HydrationValue = 50;
+        DehydrationRate = 1;
 
         Debug.Log("Default tree values assigned!");
     }
