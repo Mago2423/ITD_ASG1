@@ -156,7 +156,6 @@ public class TreeHealth : MonoBehaviour
 
     public void CalculateGrowthStage()
     {
-        treeInspect.GrowthStageNO = 0;
         if (treeInspect.growthStage == "Adult") 
             {
                 treeInspect.GrowthStageNO = 3;

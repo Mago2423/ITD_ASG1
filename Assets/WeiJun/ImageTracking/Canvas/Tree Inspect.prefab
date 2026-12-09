@@ -154,7 +154,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &6123749721227345823
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1583,18 +1583,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TreeInspect
   panel: {fileID: 2140478037481444392}
-  treeNameText: {fileID: 0}
-  treeHealthText: {fileID: 0}
-  growthStageText: {fileID: 0}
-  treeConditionText: {fileID: 0}
-  hydrationText: {fileID: 0}
-  soilQualityText: {fileID: 0}
-  lightExposureText: {fileID: 0}
-  informationText: {fileID: 0}
-  recommendedFertiliserText: {fileID: 0}
-  waterFrequencyText: {fileID: 0}
-  timeSinceLastWateringText: {fileID: 0}
-  timeUntilNextStageText: {fileID: 0}
+  treeNameText: {fileID: 5809176014660787895}
+  treeHealthText: {fileID: 8016724194120762833}
+  growthStageText: {fileID: 6246593170705075831}
+  treeConditionText: {fileID: 7541845789011148990}
+  hydrationText: {fileID: 5134951158554053438}
+  soilQualityText: {fileID: 704650080924581659}
+  lightExposureText: {fileID: 816989472787865506}
+  informationText: {fileID: 6855840596329973418}
+  recommendedFertiliserText: {fileID: 9136491181033563080}
+  waterFrequencyText: {fileID: 6333829620862095162}
+  timeSinceLastWateringText: {fileID: 8161713534530864845}
+  timeUntilNextStageText: {fileID: 7870669612453204471}
   treeName: 
   treeHealth: 0
   growthStage: 
@@ -1608,6 +1608,8 @@ MonoBehaviour:
   timeSinceLastWatering: 
   timeUntilNextStage: 
   GameDay: 0
+  GrowthStageNO: 0
+  treeHealthScript: {fileID: 0}
 --- !u!1 &7387908979174986154
 GameObject:
   m_ObjectHideFlags: 0

@@ -41,13 +41,19 @@ public class TreeInspect : MonoBehaviour
 
     public void Start()
     {
-        ReadTree();
+        //turn off tree inspect panel at start
+        panel.SetActive(false);
     }
     
     public void TogglePanel()
     {
-        ReadTree();
-        panel.SetActive(!panel.activeSelf);
+        ReadTree(success =>
+        {
+            if (!success)
+                return;
+
+            panel.SetActive(!panel.activeSelf);
+        });
     }
 
     public void UpdateData(Action onComplete)
@@ -188,6 +194,17 @@ public class TreeInspect : MonoBehaviour
 
                 UpdateValues(tree);
 
+                if (treeNameText == null || treeHealthText == null || growthStageText == null ||
+                    treeConditionText == null || hydrationText == null || soilQualityText == null ||
+                    lightExposureText == null || informationText == null ||
+                    recommendedFertiliserText == null || waterFrequencyText == null ||
+                    timeSinceLastWateringText == null || timeUntilNextStageText == null)
+                {
+                    Debug.LogError("One or more TreeInspect TMP_Text references are not assigned.", this);
+                    onComplete?.Invoke(false);
+                    return;
+                }
+
                 treeNameText.text = $"Tree Name: {tree.treeName}";
                 treeHealthText.text = $"Tree Health: {tree.treeHealth}";
                 growthStageText.text = $"Growth Stage: {tree.growthStage}";
@@ -201,11 +218,14 @@ public class TreeInspect : MonoBehaviour
                 timeSinceLastWateringText.text = $"Time Since Last Watering: {tree.timeSinceLastWatering}";
                 timeUntilNextStageText.text = $"Time Until Next Stage: {tree.timeUntilNextStage}";
 
+            
+
                 Debug.Log("Read Tree Ran");
 
                 onComplete?.Invoke(true);
             });
     }
+
     public void UpdateTree(Action onComplete)
     {
         // Check tree condition for update tree health
