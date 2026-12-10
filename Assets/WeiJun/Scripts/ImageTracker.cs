@@ -6,6 +6,8 @@ using UnityEngine.XR.ARSubsystems;
 
 public class ImageTracker : MonoBehaviour
 {
+    public TreeWatering treeWatering;
+
     [SerializeField]
     private ARTrackedImageManager trackedImageManager;
 
@@ -78,6 +80,11 @@ public class ImageTracker : MonoBehaviour
                     spawnedPrefabs[trackedImage.referenceImage.name].transform.localRotation = spawnedObjects[spawnedPrefabs[trackedImage.referenceImage.name]].transform.localRotation;
 
                     spawnedPrefabs[trackedImage.referenceImage.name].SetActive(true);
+                    if (trackedImage.referenceImage.name == "TreeImage")
+                    {
+                        treeWatering.TreeTransform =
+                            spawnedPrefabs[trackedImage.referenceImage.name].transform;
+                    }
                 }
             }
         }

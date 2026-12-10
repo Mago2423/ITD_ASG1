@@ -23,6 +23,7 @@ public class TreeHealth : MonoBehaviour
     public GameObject endOfDayPanel;
     public TreeInspect treeInspect;
     public TreeWatering treeWatering;
+    public MainUI mainUI;
 
     public int totalScore;
     public int growthStageNO;
@@ -67,19 +68,22 @@ public class TreeHealth : MonoBehaviour
                 {
                     endOfDayPanel.SetActive(true);
                     Debug.Log("Toggle EndofDayPanel");
+                    mainUI.ToggleNavBar();
                 }
+
 
                 Debug.Log("DaySkip Ran");
             });
         });
     }
 
-    public void ToggleEndOfDayPanel()
+    public void CloseEndOfDayPanel()
     {
         //this panel includes the days data
         endOfDayPanel.SetActive(!endOfDayPanel.activeSelf);
         // Apply dehydration AFTER showing the panel
         treeWatering.DehydrationDay();
+        mainUI.ToggleNavBar();
 
         // Save the dehydration changes
         treeInspect.UpdateData(() =>

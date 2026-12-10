@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using System.Collections;
 
@@ -7,49 +8,54 @@ public class TreeAnchor : MonoBehaviour
 
     public GameObject WateringEffectPrefab;
 
+    private bool isWatering = false;
 
     public void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("WateringEquipment"))
+        if (other.CompareTag("WateringEquipment") && !isWatering)
         {
+            Debug.Log("Watering equipment entered tree trigger!");
             StartCoroutine(WateringSequence(other));
         }
     }
 
     IEnumerator WateringSequence(Collider other)
     {
+        isWatering = true;
+
         // Get the equipment's actual position and rotation
         treeWatering.WateringEquipmentPosition = other.transform.position;
         treeWatering.WateringEquipmentRotation = other.transform.rotation;
 
-        // Play watering animation
-        Animator animator = other.GetComponentInChildren<Animator>();
-
-        if (animator != null)
-        {
-            animator.SetTrigger("Water");
-        }
-
-        // Wait for animation
-        yield return new WaitForSeconds(2f);
-
         // Water the tree
         treeWatering.WaterTree();
 
-        // Play watering particle effect
-        WateringEffectPrefab = Instantiate(
+        // Spawn watering particle effect
+        GameObject currentWateringEffect = Instantiate(
             WateringEffectPrefab,
             treeWatering.WateringEquipmentPosition,
             treeWatering.WateringEquipmentRotation
         );
 
-        // Destroy the watering equipment after 3 seconds
-        Destroy(treeWatering.CurrentWateringEquipment, 3f);
-        treeWatering.CurrentWateringEquipment = null;
-        // Destroy particle effect clone after 3 seconds
-        Destroy(WateringEffectPrefab, 3f);
+        Destroy(currentWateringEffect, 1.5f);
+
+        // Destroy the detected watering equipment
+        GameObject equipmentToDestroy = other.transform.root.gameObject;
+
+        Debug.Log("Destroying equipment: " + equipmentToDestroy.name);
+
+        Destroy(equipmentToDestroy, 1.5f);
+
+        // Clear the stored reference
+        if (treeWatering.CurrentWateringEquipment == equipmentToDestroy)
+        {
+            treeWatering.CurrentWateringEquipment = null;
+        }
 
         Debug.Log("Watering equipment detected!");
+
+        yield return new WaitForSeconds(3f);
+
+        isWatering = false;
     }
 }
-

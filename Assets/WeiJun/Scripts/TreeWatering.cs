@@ -7,6 +7,7 @@ public class TreeWatering : MonoBehaviour
 {
     public TreeInspect treeInspect;
     public TreeHealth treeHealth;
+    public ImageTracker imageTracker;
     public GameObject OverWateredEffectPrefab;
     public GameObject UnderWateredEffectPrefab;
     private GameObject CurrentTreeParticleEffect;
@@ -39,7 +40,9 @@ public class TreeWatering : MonoBehaviour
             // Update Firebase
             treeInspect.UpdateData(() =>
             {
-                Debug.Log("Tree watered successfully.");
+                Debug.Log("Tree watering data update completed!");
+                Debug.Log("Final hydration value: " + treeInspect.HydrationValue);
+                
             });
         });
     }
@@ -52,7 +55,7 @@ public class TreeWatering : MonoBehaviour
         {
             Destroy(CurrentWateringEquipment);
         }
-        treeInspect.WateringAmount = 20; // Set the watering amount for the watering can
+        treeInspect.WateringAmount = 50; // Set the watering amount for the watering can
         treeInspect.EquippedItem = "Watering Can";
 
         CurrentWateringEquipment  = Instantiate(
@@ -68,15 +71,15 @@ public class TreeWatering : MonoBehaviour
         Debug.Log("Watering Can spawned.");
     }
 
-    public void SpawnSprinkler()
+    public void SpawnSprayBottle()
     {
         // Destroy previous equipment if it exists
         if (CurrentWateringEquipment != null)
         {
             Destroy(CurrentWateringEquipment);
         }
-        treeInspect.WateringAmount = 50; // Set the watering amount for the Sprinkler
-        treeInspect.EquippedItem = "Sprinkler";
+        treeInspect.WateringAmount = 10; // Set the watering amount for the Spay Bottle
+        treeInspect.EquippedItem = "Spray Bottle";
 
         CurrentWateringEquipment  = Instantiate(
             SprinklerPrefab,
@@ -88,7 +91,30 @@ public class TreeWatering : MonoBehaviour
         WateringEquipmentPosition = CurrentWateringEquipment.transform.position;
         WateringEquipmentRotation = CurrentWateringEquipment.transform.rotation;
 
-        Debug.Log("Sprinkler spawned.");
+        Debug.Log("Spray Bottle spawned.");
+    }
+
+    public void SpawnSmallSqueezeBottle()
+    {
+        // Destroy previous equipment if it exists
+        if (CurrentWateringEquipment != null)
+        {
+            Destroy(CurrentWateringEquipment);
+        }
+        treeInspect.WateringAmount = 20; // Set the watering amount for the small squeeze bottle
+        treeInspect.EquippedItem = "Small Squeeze Bottle";
+
+        CurrentWateringEquipment  = Instantiate(
+            WateringCanPrefab,
+            WateringSpawnPoint.position,
+            WateringSpawnPoint.rotation
+        );
+
+        // Save its position
+        WateringEquipmentPosition = CurrentWateringEquipment.transform.position;
+        WateringEquipmentRotation = CurrentWateringEquipment.transform.rotation;
+
+        Debug.Log("Small Squeeze Bottle spawned.");
     }
     public void UpdateHydration()
     {
@@ -215,6 +241,9 @@ public class TreeWatering : MonoBehaviour
 
         UpdateHydration(); // Update hydration after applying dehydration
 
+        // Refresh particle effect after dehydration
+        TreeParticleEffects();
+
         Debug.Log("DehydrationDay Ran. Dehydration Rate: " + treeInspect.DehydrationRate + " Hydration Value: " + treeInspect.HydrationValue);
 
     }
@@ -232,8 +261,8 @@ public class TreeWatering : MonoBehaviour
         {
             CurrentTreeParticleEffect = Instantiate(
                 OverWateredEffectPrefab,
-                WateringEquipmentPosition,
-                WateringEquipmentRotation
+                TreeTransform.position,
+                TreeTransform.rotation
             );
 
             Debug.Log("Tree is overwatered!");
@@ -242,8 +271,8 @@ public class TreeWatering : MonoBehaviour
         {
             CurrentTreeParticleEffect = Instantiate(
                 UnderWateredEffectPrefab,
-                WateringEquipmentPosition,
-                WateringEquipmentRotation
+                TreeTransform.position,
+                TreeTransform.rotation
             );
 
             Debug.Log("Tree is underwatered!");

@@ -15,4 +15,8 @@ public class MainMenuUI : MonoBehaviour
     {
         SceneManager.LoadScene("SigninScene");
     }
+    public void Website()
+    {
+        Application.OpenURL("https://dda-x-itd-asg1.web.app/infowebsite.html?demo");
+    }
 }
