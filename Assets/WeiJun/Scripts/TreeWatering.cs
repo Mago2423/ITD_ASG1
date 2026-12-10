@@ -10,10 +10,12 @@ public class TreeWatering : MonoBehaviour
     public GameObject OverWateredEffectPrefab;
     public GameObject UnderWateredEffectPrefab;
     private GameObject CurrentTreeParticleEffect;
+    public Transform TreeTransform;
 
     public GameObject WateringCanPrefab;
     public GameObject SprinklerPrefab;
 
+    public GameObject CurrentWateringEquipment;
     public Vector3 WateringEquipmentPosition;
     public Quaternion WateringEquipmentRotation;
     public Transform WateringSpawnPoint;
@@ -45,34 +47,46 @@ public class TreeWatering : MonoBehaviour
 
     public void SpawnWateringCan()
     {
+        // Destroy previous equipment if it exists
+        if (CurrentWateringEquipment != null)
+        {
+            Destroy(CurrentWateringEquipment);
+        }
         treeInspect.WateringAmount = 20; // Set the watering amount for the watering can
         treeInspect.EquippedItem = "Watering Can";
 
-        GameObject equipment = Instantiate(
+        CurrentWateringEquipment  = Instantiate(
             WateringCanPrefab,
             WateringSpawnPoint.position,
             WateringSpawnPoint.rotation
         );
 
         // Save its position
-        WateringEquipmentPosition = equipment.transform.position;
+        WateringEquipmentPosition = CurrentWateringEquipment.transform.position;
+        WateringEquipmentRotation = CurrentWateringEquipment.transform.rotation;
 
         Debug.Log("Watering Can spawned.");
     }
 
     public void SpawnSprinkler()
     {
+        // Destroy previous equipment if it exists
+        if (CurrentWateringEquipment != null)
+        {
+            Destroy(CurrentWateringEquipment);
+        }
         treeInspect.WateringAmount = 50; // Set the watering amount for the Sprinkler
         treeInspect.EquippedItem = "Sprinkler";
 
-        GameObject equipment = Instantiate(
+        CurrentWateringEquipment  = Instantiate(
             SprinklerPrefab,
             WateringSpawnPoint.position,
             WateringSpawnPoint.rotation
         );
         
         // Save its position
-        WateringEquipmentPosition = equipment.transform.position;
+        WateringEquipmentPosition = CurrentWateringEquipment.transform.position;
+        WateringEquipmentRotation = CurrentWateringEquipment.transform.rotation;
 
         Debug.Log("Sprinkler spawned.");
     }

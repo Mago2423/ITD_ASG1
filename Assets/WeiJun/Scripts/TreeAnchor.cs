@@ -37,14 +37,16 @@ public class TreeAnchor : MonoBehaviour
         treeWatering.WaterTree();
 
         // Play watering particle effect
-        Instantiate(
+        WateringEffectPrefab = Instantiate(
             WateringEffectPrefab,
             treeWatering.WateringEquipmentPosition,
             treeWatering.WateringEquipmentRotation
         );
 
         // Destroy the watering equipment after 3 seconds
-        Destroy(other.gameObject, 3f);
+        Destroy(treeWatering.CurrentWateringEquipment, 3f);
+        treeWatering.CurrentWateringEquipment = null;
+        // Destroy particle effect clone after 3 seconds
         Destroy(WateringEffectPrefab, 3f);
 
         Debug.Log("Watering equipment detected!");
