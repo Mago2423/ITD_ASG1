@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sapling — Forest Dashboard</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+:root {
+  --bg: #0b1a0b; --card: rgba(22,48,22,.75); --line: rgba(74,222,128,.14);
+  --accent: #f0a030; --green: #4ade80; --water: #38bdf8; --violet: #c084fc;
+  --text: #e2f0e0; --muted: #8faa8f; --radius: 12px;
+  --display: Georgia, 'Times New Roman', serif;
+  --body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--body); background: var(--bg); color: var(--text); min-height: 100vh; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 20% 40%, rgba(34,197,94,.07), transparent 60%),
+              radial-gradient(ellipse at 85% 15%, rgba(56,189,248,.04), transparent 50%); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header { position: relative; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  justify-content: space-between; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+.brand { font-family: var(--display); font-size: 1.5rem; color: var(--green); font-weight: 700; }
+.who { display: flex; align-items: center; gap: 10px; }
+.who .name { font-family: var(--display); font-size: 1.15rem; }
+.pill { padding: 4px 11px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+  border: 1px solid var(--line); background: var(--card); color: var(--muted); }
+.pill.live { color: #60a5fa; border-color: rgba(59,130,246,.35); background: rgba(59,130,246,.15); }
+.pill.warn { color: var(--accent); border-color: rgba(240,160,48,.35); background: rgba(240,160,48,.12); }
+.pill.bad { color: #fca5a5; border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.12); }
+
+main { position: relative; display: grid; grid-template-columns: 1fr 300px; gap: 16px;
+  max-width: 1100px; margin: 0 auto; padding: 16px; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; padding: 10px; } }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.panel h2 { font-family: var(--display); font-size: 1.05rem; color: var(--green); margin-bottom: 12px; font-weight: 600; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+
+/* Player stats */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.stat { padding: 10px 12px; border-radius: 10px; background: rgba(15,34,15,.6); border: 1px solid var(--line); }
+.stat b { display: block; font-size: 1.4rem; font-family: var(--display); }
+.stat span { font-size: .78rem; color: var(--muted); }
+.stat.points b { color: var(--accent); } .stat.coins b { color: #fbbf24; }
+.stat.water b { color: var(--water); } .stat.level b { color: var(--violet); }
+
+/* Forest */
+.summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+@media (max-width: 560px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 6px; } }
+.plot { aspect-ratio: 1; min-height: 76px; border-radius: 8px; border: 1px solid rgba(74,222,128,.08);
+  background: rgba(15,34,15,.55); display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; padding: 6px 6px 8px; position: relative; gap: 4px; }
+.plot.empty { justify-content: center; color: var(--muted); font-size: .7rem; opacity: .55; }
+.plot.ready { border-color: rgba(240,160,48,.55); box-shadow: 0 0 14px rgba(240,160,48,.22); }
+.plot svg { width: 100%; max-height: 56px; flex: 1; min-height: 0; }
+.plot .label { font-size: .68rem; color: var(--muted); }
+.plot.ready .label { color: var(--accent); font-weight: 600; }
+.bar { width: 80%; height: 3px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--green); transition: width .6s ease; }
+.plot.ready .bar i { background: var(--accent); }
+.legend { margin-top: 12px; font-size: .78rem; color: var(--muted); }
+
+/* Leaderboard */
+.lb { list-style: none; }
+.lb li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px;
+  padding: 8px 8px; border-bottom: 1px solid rgba(255,255,255,.04); font-size: .88rem; border-radius: 8px; }
+.lb .rank { color: var(--accent); font-weight: 700; }
+.lb .pts { color: var(--green); font-variant-numeric: tabular-nums; }
+.lb li.me { background: rgba(74,222,128,.12); border-bottom-color: transparent; }
+.lb li.me .nm { font-weight: 700; }
+.lb li.gap { display: block; text-align: center; color: var(--muted); padding: 0; border: 0; line-height: 1; }
+.move { font-size: .7rem; margin-left: 6px; font-weight: 700; }
+.move.up { color: var(--green); } .move.down { color: #fca5a5; }
+@keyframes bump { from { transform: translateY(14px); opacity: .3; } to { transform: none; opacity: 1; } }
+.lb li.me.rose { animation: bump .6s ease-out; }
+
+.notice { text-align: center; color: var(--muted); padding: 30px 10px; font-size: .9rem; line-height: 1.5; }
+.notice code { color: var(--text); background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Sapling</div>
+  <div class="who">
+    <span class="name" id="player-name">Loading…</span>
+    <span class="pill" id="status">Connecting…</span>
+  </div>
+</header>
+
+<main>
+  <div class="stack">
+    <section class="panel" aria-label="Player info">
+      <h2>Player</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+    <section class="panel" aria-label="Forest status">
+      <h2>Forest</h2>
+      <div class="summary" id="summary"></div>
+      <div class="grid" id="grid"></div>
+      <p class="legend">This forest is read-only. Plant, water and harvest in the game, and it updates here automatically.</p>
+    </section>
+  </div>
+
+  <aside class="panel" aria-label="Leaderboard">
+    <h2>Leaderboard</h2>
+    <ol class="lb" id="lb"></ol>
+  </aside>
+</main>
+
+<script>
+/* =====================================================================
+   SAPLING DASHBOARD — read-only view of the player's Unity game data.
+   Unity writes to Firestore; this page only reads.
+
+   UNITY → FIRESTORE DATA MODEL
+   Collection: players        Document ID: the player's unique ID
+     displayName:  string     name shown here and on the leaderboard
+     points:       number     leaderboard score (higher = better rank)
+     coins:        number
+     level:        number     forest level
+     waterDrops:   number
+     treesPlanted: number
+     treesMatured: number
+     lastSaved:    timestamp  (or ms number) when Unity last synced
+     plots:        number     optional, total plots (default 25)
+     trees:        array      one entry per plot, in plot order
+                              null / missing = empty plot, otherwise:
+        { species: "oak", stage: 0-4, progress: 0-1 }
+        stage 0 Seed, 1 Sprout, 2 Sapling, 3 Tree, 4 Mature (ready)
+        progress = how far through the current stage (optional)
+
+   WHICH PLAYER? Open the page as  index.html?player=PLAYER_ID
+   (Unity can pass its player ID in the link). Add ?demo to preview
+   with sample data and no database.
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAZ2_VxTslBu3G914Cgia24Bb4KAByGZ-o",
+  authDomain: "dda-x-itd-asg1.firebaseapp.com",
+  projectId: "dda-x-itd-asg1",
+  storageBucket: "dda-x-itd-asg1.firebasestorage.app",
+  messagingSenderId: "546989468790",
+  appId: "1:546989468790:web:14f1b308dcca2e51594357"
+};
+
+const STAGES = ['Seed', 'Sprout', 'Sapling', 'Tree', 'Mature'];
+const LB_SIZE = 8;
+const PLACEHOLDERS = [
+  { id: 'ph1', name: 'GreenThumb', points: 4820 },
+  { id: 'ph2', name: 'ForestKing', points: 3910 },
+  { id: 'ph3', name: 'OakWhisperer', points: 2975 },
+  { id: 'ph4', name: 'PineApprentice', points: 1840 },
+  { id: 'ph5', name: 'WillowWitch', points: 1210 },
+  { id: 'ph6', name: 'BirchBard', points: 640 },
+  { id: 'ph7', name: 'MossWalker', points: 320 }
+];
+
+const params = new URLSearchParams(location.search);
+const DEMO = params.has('demo');
+const PLAYER_ID = params.get('player') || 'player_1';
+
+let me = null;            // current player's live data
+let others = [];          // real players from Firestore (excluding me)
+let lastRank = null;
+
+const $ = id => document.getElementById(id);
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
+const fmt = n => num(n).toLocaleString();
+
+function setStatus(text, kind) { const s = $('status'); s.textContent = text; s.className = 'pill ' + (kind || ''); }
+function toMillis(t) { if (!t) return 0; if (typeof t === 'number') return t; if (t.toMillis) return t.toMillis(); return 0; }
+function ago(ms) {
+  if (!ms) return 'never';
+  const d = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (d < 60) return 'just now';
+  if (d < 3600) return Math.floor(d / 60) + ' min ago';
+  if (d < 86400) return Math.floor(d / 3600) + ' h ago';
+  return Math.floor(d / 86400) + ' d ago';
+}
+
+/* ---------- Tree art (inline SVG, one per stage) ---------- */
+function treeSVG(stage) {
+  const trunk = '#6b4a22', g1 = '#22c55e', g2 = '#16a34a', g3 = '#15803d';
+  const art = [
+    `<circle cx="30" cy="52" r="5" fill="#92400e"/>`,
+    `<rect x="29" y="30" width="3" height="24" rx="1.5" fill="${trunk}"/><ellipse cx="22" cy="31" rx="8" ry="4" fill="${g1}" transform="rotate(-25 22 31)"/><ellipse cx="38" cy="31" rx="8" ry="4" fill="${g1}" transform="rotate(25 38 31)"/>`,
+    `<rect x="28" y="42" width="4" height="12" fill="${trunk}"/><polygon points="30,14 44,46 16,46" fill="${g2}"/>`,
+    `<rect x="27" y="42" width="6" height="14" fill="${trunk}"/><polygon points="30,6 48,36 12,36" fill="${g3}"/><polygon points="30,20 50,50 10,50" fill="${g2}"/>`,
+    `<rect x="26" y="44" width="8" height="14" fill="#4a2e0a"/><polygon points="30,2 50,32 10,32" fill="${g3}"/><polygon points="30,16 54,48 6,48" fill="${g2}"/><circle cx="24" cy="38" r="2.4" fill="#f0a030"/><circle cx="37" cy="30" r="2.4" fill="#f0a030"/><circle cx="32" cy="43" r="2.4" fill="#f0a030"/>`
+  ];
+  return `<svg viewBox="0 0 60 60" aria-hidden="true">${art[Math.min(4, Math.max(0, stage))]}</svg>`;
+}
+
+/* ---------- Rendering ---------- */
+function renderPlayer() {
+  if (!me) return;
+  $('player-name').textContent = me.displayName || PLAYER_ID;
+  const items = [
+    ['points', fmt(me.points), 'Points'], ['coins', fmt(me.coins), 'Coins'],
+    ['water', fmt(me.waterDrops), 'Water drops'], ['level', fmt(me.level || 1), 'Forest level'],
+    ['', fmt(me.treesPlanted), 'Trees planted'], ['', fmt(me.treesMatured), 'Trees matured'],
+    ['', ago(toMillis(me.lastSaved)), 'Last synced']
+  ];
+  $('stats').innerHTML = items.map(([c, v, l]) => `<div class="stat ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+
+function renderForest() {
+  const grid = $('grid');
+  if (!me) { grid.innerHTML = ''; return; }
+  const total = Math.max(1, Math.min(100, num(me.plots) || 25));
+  const trees = Array.isArray(me.trees) ? me.trees : [];
+  let growing = 0, ready = 0, empty = 0, html = '';
+  for (let i = 0; i < total; i++) {
+    const t = trees[i];
+    if (!t || typeof t !== 'object') { empty++; html += `<div class="plot empty" aria-label="Empty plot">Empty</div>`; continue; }
+    const stage = Math.min(4, Math.max(0, Math.floor(num(t.stage))));
+    const isReady = stage >= 4;
+    isReady ? ready++ : growing++;
+    const pct = isReady ? 100 : Math.round(Math.min(1, Math.max(0, num(t.progress))) * 100);
+    html += `<div class="plot ${isReady ? 'ready' : ''}" aria-label="${STAGES[stage]}${isReady ? ', ready to harvest' : ''}">
+      ${treeSVG(stage)}<div class="bar"><i style="width:${pct}%"></i></div>
+      <span class="label">${isReady ? 'Ready!' : STAGES[stage]}</span></div>`;
+  }
+  grid.style.gridTemplateColumns = '';
+  grid.innerHTML = html;
+  $('summary').innerHTML =
+    `<span class="pill">${growing} growing</span><span class="pill ${ready ? 'warn' : ''}">${ready} ready to harvest</span><span class="pill">${empty} empty</span>`;
+}
+
+function buildBoard() {
+  const rows = PLACEHOLDERS.map(p => ({ ...p, me: false }));
+  others.forEach(o => rows.push({ id: o.id, name: o.displayName || 'Player', points: num(o.points), me: false }));
+  if (me) rows.push({ id: PLAYER_ID, name: me.displayName || 'You', points: num(me.points), me: true });
+  // Highest points first; on a tie the real player ranks above placeholders
+  rows.sort((a, b) => b.points - a.points || (b.me - a.me));
+  return rows;
+}
+
+function renderBoard() {
+  const rows = buildBoard();
+  const myIdx = rows.findIndex(r => r.me);
+  const rankOf = i => i + 1;
+  let shown = rows.slice(0, LB_SIZE).map((r, i) => ({ r, rank: rankOf(i) }));
+  if (myIdx >= LB_SIZE) shown = shown.slice(0, LB_SIZE - 1).concat([{ gap: true }, { r: rows[myIdx], rank: rankOf(myIdx) }]);
+
+  const myRank = myIdx >= 0 ? rankOf(myIdx) : null;
+  const delta = (lastRank && myRank) ? lastRank - myRank : 0;
+  const rose = delta > 0;
+  if (myRank) lastRank = myRank;
+
+  $('lb').innerHTML = shown.map(s => {
+    if (s.gap) return `<li class="gap" aria-hidden="true">⋮</li>`;
+    const mv = s.r.me && delta ? `<span class="move ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</span>` : '';
+    const name = document.createElement('span'); name.textContent = s.r.name + (s.r.me ? ' (you)' : '');
+    return `<li class="${s.r.me ? 'me' + (rose ? ' rose' : '') : ''}"><span class="rank">${s.rank}</span>
+      <span class="nm">${name.innerHTML}${mv}</span><span class="pts">${fmt(s.r.points)}</span></li>`;
+  }).join('');
+}
+
+function renderAll() {
+  if (!me) {
+    $('player-name').textContent = PLAYER_ID;
+    $('stats').innerHTML = `<div class="notice" style="grid-column:1/-1">No data yet for player <code>${encodeURIComponent(PLAYER_ID)}</code>.<br>Play the game and sync once, and your forest appears here.</div>`;
+  } else renderPlayer();
+  renderForest();
+  renderBoard();
+}
+
+/* ---------- Data sources ---------- */
+function startDemo() {
+  setStatus('Demo data', 'warn');
+  me = { displayName: 'Demo Player', points: 2100, coins: 140, level: 3, waterDrops: 4, treesPlanted: 14, treesMatured: 11,
+         lastSaved: Date.now() - 45000, plots: 25,
+         trees: [{stage:4},{stage:3,progress:.6},{stage:2,progress:.3},null,{stage:1,progress:.8},{stage:0,progress:.2},null,{stage:4},null,{stage:3,progress:.1}] };
+  renderAll();
+  // Simulate points climbing so you can watch the leaderboard re-rank
+  setInterval(() => { me.points += 250; renderAll(); }, 3500);
+}
+
+function startLive() {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const db = firebase.firestore();
+  db.settings({ experimentalForceLongPolling: true });
+
+  db.collection('players').doc(PLAYER_ID).onSnapshot(snap => {
+    me = snap.exists ? snap.data() : null;
+    setStatus(snap.exists ? 'Live from game' : 'Waiting for game data', snap.exists ? 'live' : 'warn');
+    renderAll();
+  }, err => {
+    console.warn('[Sapling] player listener:', err);
+    setStatus(err.code === 'permission-denied' ? 'No permission (check rules)' : 'Connection error', 'bad');
+  });
+
+  db.collection('players').orderBy('points', 'desc').limit(LB_SIZE + 2).onSnapshot(qs => {
+    others = qs.docs.filter(d => d.id !== PLAYER_ID).map(d => ({ id: d.id, ...d.data() }));
+    renderBoard();
+  }, err => console.warn('[Sapling] leaderboard listener:', err));
+}
+
+renderAll();
+try { DEMO ? startDemo() : startLive(); }
+catch (e) { console.error(e); setStatus('Could not connect', 'bad'); }
+setInterval(() => { if (me) renderPlayer(); }, 30000); // refresh "last synced" text
+</script>
+</body>
+</html>

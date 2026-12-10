@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sapling — Tree Planting Game</title>
+
+<!-- ================================================================
+     FIREBASE SDK v10 (compat) — CDN script tags
+     ================================================================
+     IMPORTANT: Replace the placeholder values below with your real
+     Firebase project credentials from the Firebase Console:
+       1. Go to Project Settings → General → Your apps → Web app
+       2. Copy the config object values
+       3. Paste them where indicated (apiKey, authDomain, etc.)
+     The compat CDN (v10) is loaded via global script tags below so
+     that all Firestore calls use the firebase.firestore() namespace.
+     When deployed with real credentials, the game auto-connects to
+     Firestore; with placeholder config it falls back to localStorage.
+     ================================================================ -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<style>
+/* ============================================================
+   SAPLING — Tree Planting Game · Stylesheet
+   Dark green nature theme · Responsive · Polished
+   ============================================================ */
+:root {
+  --bg: #0b1a0b;
+  --bg2: #0f220f;
+  --card: rgba(22, 48, 22, 0.75);
+  --card-border: rgba(74, 222, 128, 0.12);
+  --accent: #f0a030;
+  --accent-glow: rgba(240, 160, 48, 0.3);
+  --water: #38bdf8;
+  --green: #4ade80;
+  --green-dark: #166534;
+  --text: #e2f0e0;
+  --text-muted: #8faa8f;
+  --danger: #ef4444;
+  --radius: 12px;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+/* Subtle background texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(34, 197, 94, 0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(56, 189, 248, 0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(240, 160, 48, 0.03) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+/* Floating particles background */
+.particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.particle {
+  position: absolute;
+  width: 4px; height: 4px;
+  background: rgba(74, 222, 128, 0.15);
+  border-radius: 50%;
+  animation: floatParticle linear infinite;
+}
+@keyframes floatParticle {
+  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+}
+/* Header */
+header {
+  position: relative; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: linear-gradient(180deg, rgba(15,34,15,0.95), rgba(11,26,11,0.9));
+  border-bottom: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+  gap: 10px;
+}
+.logo {
+  font-family: var(--font-display);
+  font-size: 1.6rem; font-weight: 700;
+  color: var(--green);
+  letter-spacing: 1px;
+  display: flex; align-items: center; gap: 8px;
+}
+.logo svg { width: 28px; height: 28px; }
+.stats-row {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.stat-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  font-size: 0.85rem; font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-pill:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.stat-pill .icon { font-size: 1rem; }
+.stat-pill.coins { color: var(--accent); }
+.stat-pill.water { color: var(--water); }
+.stat-pill.trees { color: var(--green); }
+.stat-pill.level { color: #c084fc; }
+/* Status pill */
+.status-pill {
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 0.72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.status-pill.firebase { background: rgba(59,130,246,0.2); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+.status-pill.local { background: rgba(240,160,48,0.2); color: var(--accent); border: 1px solid rgba(240,160,48,0.3); }
+.header-actions { display: flex; gap: 8px; }
+.btn-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--card-border);
+  color: var(--text-muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; transition: all 0.2s;
+}
+.btn-icon:hover { background: rgba(239,68,68,0.2); color: var(--danger); border-color: rgba(239,68,68,0.3); }
+.btn-icon.reset:hover { background: rgba(239,68,68,0.2); color: var(--danger); }
+
+/* Main layout */
+main {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 240px 1fr 260px;
+  gap: 16px;
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+  min-height: calc(100vh - 64px);
+}
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; padding: 10px; }
+}
+
+/* Panels */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 16px;
+  backdrop-filter: blur(8px);
+}
+.panel h2 {
+  font-family: var(--font-display);
+  font-size: 1rem; font-weight: 600;
+  color: var(--green);
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.panel h3 {
+  font-size: 0.8rem; font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin: 12px 0 8px;
+}
+
+/* Left sidebar */
+.left-panel { display: flex; flex-direction: column; gap: 12px; }
+.resource-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.resource-row:last-child { border-bottom: none; }
+.resource-label { color: var(--text-muted); font-size: 0.82rem; }
+.resource-value { font-weight: 700; font-size: 0.95rem; }
+.resource-value.coin-val { color: var(--accent); }
+.resource-value.water-val { color: var(--water); }
+.resource-value.green-val { color: var(--green); }
+/* Action buttons */
+.action-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; padding: 10px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: rgba(22, 48, 22, 0.5);
+  color: var(--text); font-family: var(--font-body);
+  font-size: 0.88rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.action-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+.action-btn:active:not(:disabled) { transform: translateY(0); }
+.action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.action-btn.plant { border-color: rgba(74,222,128,0.3); color: var(--green); }
+.action-btn.plant:hover:not(:disabled) { background: rgba(74,222,128,0.15); }
+.action-btn.water { border-color: rgba(56,189,248,0.3); color: var(--water); }
+.action-btn.water:hover:not(:disabled) { background: rgba(56,189,248,0.15); }
+.action-btn.harvest { border-color: rgba(240,160,48,0.3); color: var(--accent); }
+.action-btn.harvest:hover:not(:disabled) { background: rgba(240,160,48,0.15); }
+.action-btn.repair { border-color: rgba(192,132,252,0.3); color: #c084fc; }
+.action-btn.repair:hover:not(:disabled) { background: rgba(192,132,252,0.15); }
+.action-btn svg { width: 16px; height: 16px; }
+
+/* Forest grid */
+.forest-container {
+  display: flex; flex-direction: column; align-items: center;
+}
+.forest-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+}
+@media (max-width: 600px) {
+  .forest-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+}
+.forest-cell {
+  aspect-ratio: 1;
+  background: rgba(15, 34, 15, 0.5);
+  border: 1px solid rgba(74, 222, 128, 0.08);
+  border-radius: 8px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.3s;
+  position: relative; overflow: hidden;
+  min-height: 70px;
+}
+.forest-cell:hover {
+  border-color: rgba(74, 222, 128, 0.25);
+  background: rgba(22, 48, 22, 0.7);
+}
+.forest-cell.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 16px var(--accent-glow);
+  background: rgba(240, 160, 48, 0.08);
+}
+.forest-cell.empty::after {
+  content: '+';
+  font-size: 1.4rem; color: var(--text-muted);
+  opacity: 0.3; font-weight: 300;
+}
+.forest-cell .tree-container {
+  position: relative;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+}
+/* Tree visuals per stage — CSS shapes */
+.tree-shape {
+  position: relative;
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Stage 0 — Seed */
+.tree-shape.stage-0 {
+  width: 10px; height: 10px;
+  background: #92400e;
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(146,64,14,0.4);
+}
+/* Stage 1 — Sprout */
+.tree-shape.stage-1 {
+  width: 3px; height: 22px;
+  background: #5a3e1b;
+  margin-bottom: 2px;
+  border-radius: 2px;
+}
+.tree-shape.stage-1::before,
+.tree-shape.stage-1::after {
+  content: ''; position: absolute; top: -4px;
+  width: 12px; height: 8px;
+  background: #22c55e; border-radius: 50% 0;
+}
+.tree-shape.stage-1::before { left: -8px; transform: rotate(-30deg); }
+.tree-shape.stage-1::after { right: -8px; transform: rotate(30deg) scaleX(-1); }
+/* Stage 2 — Sapling */
+.tree-shape.stage-2 {
+  width: 0; height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-bottom: 28px solid #16a34a;
+  margin-bottom: 2px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+.tree-shape.stage-2::before {
+  content: ''; position: absolute; bottom: -8px; left: -2px;
+  width: 4px; height: 10px;
+  background: #5a3e1b; border-radius: 1px;
+}
+/* Stage 3 — Tree */
+.tree-shape.stage-3 {
+  width: 0; height: 0;
+  border-left: 20px solid transparent;
+  border-right: 20px solid transparent;
+  border-bottom: 42px solid #15803d;
+  margin-bottom: 2px;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
+}
+.tree-shape.stage-3::before {
+  content: ''; position: absolute; bottom: -10px; left: -3px;
+  width: 6px; height: 14px;
+  background: #5a3e1b; border-radius: 1px;
+}
+.tree-shape.stage-3::after {
+  content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-bottom: 28px solid #16a34a;
+}
+/* Stage 4 — Mature */
+.tree-shape.stage-4 {
+  width: 0; height: 0;
+  border-left: 26px solid transparent;
+  border-right: 26px solid transparent;
+  border-bottom: 56px solid #15803d;
+  margin-bottom: 2px;
+  filter: drop-shadow(0 4px 12px rgba(240,160,48,0.3));
+}
+.tree-shape.stage-4::before {
+  content: ''; position: absolute; bottom: -12px; left: -4px;
+  width: 8px; height: 18px;
+  background: #4a2e0a; border-radius: 1px;
+}
+.tree-shape.stage-4::after {
+  content: ''; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 18px solid transparent;
+  border-right: 18px solid transparent;
+  border-bottom: 36px solid #16a34a;
+}
+/* Mature glow animation */
+.tree-shape.stage-4 {
+  animation: matureGlow 2s ease-in-out infinite alternate;
+}
+@keyframes matureGlow {
+  0% { filter: drop-shadow(0 0 8px rgba(240,160,48,0.2)); }
+  100% { filter: drop-shadow(0 0 18px rgba(240,160,48,0.5)); }
+}
+/* Growth burst on stage-up */
+.tree-shape.grew {
+  animation: growthBurst 0.6s ease-out;
+}
+@keyframes growthBurst {
+  0% { transform: scale(0.5); opacity: 0.5; }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+/* Progress bar */
+.progress-bar {
+  width: 80%; height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px; margin-top: 4px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 2px;
+  background: var(--green);
+  transition: width 0.5s ease;
+}
+.tree-info {
+  font-size: 0.65rem; color: var(--text-muted);
+  text-align: center; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 100%;
+}
+.tree-stage-badge {
+  position: absolute; top: 4px; right: 4px;
+  font-size: 0.55rem; font-weight: 700;
+  padding: 1px 5px; border-radius: 8px;
+  background: rgba(0,0,0,0.5);
+  color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.3px;
+}
+
+/* Right sidebar */
+.right-panel { display: flex; flex-direction: column; gap: 12px; }
+/* Leaderboard */
+.lb-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.lb-table th {
+  text-align: left; padding: 4px 6px;
+  color: var(--text-muted); font-weight: 600;
+  border-bottom: 1px solid var(--card-border);
+  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px;
+}
+.lb-table td { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+.lb-table tr.highlight { background: rgba(74,222,128,0.1); }
+.lb-rank { color: var(--accent); font-weight: 700; width: 28px; }
+.lb-name { font-weight: 600; }
+.lb-trees { color: var(--green); }
+.lb-coins { color: var(--accent); }
+/* Stats */
+.stat-item {
+  display: flex; justify-content: space-between;
+  padding: 4px 0; font-size: 0.82rem;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.stat-item:last-child { border-bottom: none; }
+.stat-label { color: var(--text-muted); }
+.stat-value { font-weight: 600; }
+/* Selected tree info */
+.selected-info {
+  font-size: 0.82rem; color: var(--text-muted);
+  line-height: 1.5;
+}
+.selected-info strong { color: var(--text); }
+.empty-hint { color: var(--text-muted); font-size: 0.82rem; text-align: center; padding: 8px 0; }
+
+/* Toast notifications */
+#toast-container {
+  position: fixed; bottom: 20px; right: 20px;
+  z-index: 1000; display: flex; flex-direction: column-reverse;
+  gap: 8px; pointer-events: none;
+}
+.toast {
+  padding: 10px 18px; border-radius: 8px;
+  font-size: 0.85rem; font-weight: 500;
+  backdrop-filter: blur(12px);
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+  pointer-events: auto; max-width: 320px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.toast.info { background: rgba(30,60,30,0.9); color: var(--green); }
+.toast.success { background: rgba(20,80,40,0.9); color: #86efac; border-color: rgba(74,222,128,0.3); }
+.toast.warning { background: rgba(80,60,20,0.9); color: var(--accent); border-color: rgba(240,160,48,0.3); }
+.toast.error { background: rgba(80,20,20,0.9); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(10px); } }
+
+/* Coin popup */
+.coin-popup {
+  position: fixed; pointer-events: none; z-index: 999;
+  font-weight: 700; font-size: 1.1rem;
+  color: var(--accent);
+  text-shadow: 0 0 8px var(--accent-glow);
+  animation: coinFloat 1.2s ease-out forwards;
+}
+@keyframes coinFloat {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-60px) scale(0.6); }
+}
+
+/* Water drop regen indicator */
+.water-regen {
+  font-size: 0.7rem; color: var(--water);
+  opacity: 0.7; margin-left: 4px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(74,222,128,0.2); border-radius: 3px; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Background particles -->
+<div class="particles" id="particles" aria-hidden="true"></div>
+
+<!-- ================ HEADER ================ -->
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2L8 8h8L12 2z"/><path d="M12 8v14"/><path d="M8 14c-2 2-4 3-4 5h12c0-2-2-3-4-5"/>
+    </svg>
+    Sapling
+  </div>
+  <div class="stats-row">
+    <div class="stat-pill coins">
+      <span class="icon">🪙</span>
+      <span id="stat-coins">50</span>
+    </div>
+    <div class="stat-pill water">
+      <span class="icon">💧</span>
+      <span id="stat-water">5</span>
+      <span class="water-regen" id="water-regen"></span>
+    </div>
+    <div class="stat-pill trees">
+      <span class="icon">🌳</span>
+      <span id="stat-trees">0</span> planted
+    </div>
+    <div class="stat-pill level">
+      <span class="icon">⛰️</span>
+      Lv <span id="stat-level">1</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="status-pill local" id="firebase-status">Local save</div>
+    <button class="btn-icon reset" id="btn-reset" title="Reset all save data" aria-label="Reset save data">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- ================ MAIN ================ -->
+<main>
+  <!-- Left Panel: Resources & Actions -->
+  <aside class="left-panel panel">
+    <h2>Actions</h2>
+    <button class="action-btn plant" id="btn-plant" aria-label="Plant a seed">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 6v2m0 8v6m-6-8h2m8 0h2m-4-8v2m0 8v6"/></svg>
+      Plant Seed <span class="cost" id="plant-cost">(5 🪙)</span>
+    </button>
+    <button class="action-btn water" id="btn-water" aria-label="Water selected tree">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c.5 2.5 3 7 3 11a5 5 0 01-6 0c0-4 2.5-8.5 3-11z"/></svg>
+      Water Tree <span class="cost" id="water-cost">(1 💧)</span>
+    </button>
+    <button class="action-btn harvest" id="btn-harvest" aria-label="Harvest selected mature tree">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      Harvest Tree <span class="cost" id="harvest-reward">(10 🪙)</span>
+    </button>
+    <button class="action-btn repair" id="btn-repair" aria-label="Repair forest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 8v4l3 3"/></svg>
+      Repair Forest (15 🪙)
+    </button>
+
+    <h3>Selected</h3>
+    <div class="selected-info" id="selected-info">
+      Click a plot to select it.
+    </div>
+
+    <h3>How to Play</h3>
+    <div class="selected-info" style="font-size:0.78rem;">
+      Plant seeds, water to speed growth, harvest mature trees for coins. Level up your forest to unlock better rewards.
+    </div>
+  </aside>
+
+  <!-- Center: Forest Grid -->
+  <section class="forest-container panel">
+    <h2>Your Forest</h2>
+    <div class="forest-grid" id="forest-grid" role="grid" aria-label="Forest plot grid"></div>
+  </section>
+
+  <!-- Right Panel: Leaderboard & Stats -->
+  <aside class="right-panel">
+    <div class="panel">
+      <h2>Leaderboard</h2>
+      <table class="lb-table" id="lb-table">
+        <thead><tr><th>#</th><th>Name</th><th>Trees</th><th>Coins</th></tr></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Forest Stats</h2>
+      <div id="stats-panel"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- Toast container -->
+<div id="toast-container" aria-live="polite"></div>
+<!-- Coin popup container -->
+<div id="coin-popups" aria-hidden="true"></div>
+
+<script>
+/* ================================================================
+   SAPLING — Tree Planting Game
+   Complete single-file browser game with Firebase Firestore
+   integration and localStorage fallback.
+   ================================================================ */
+
+/* ================================================================
+   1. FIREBASE CONFIGURATION
+   ================================================================
+   Paste your real Firebase project credentials below.
+   Go to: Firebase Console → Project Settings → General → Your apps → Web app
+
+   SDK version used: Firebase JS SDK v10 (compat build)
+   Loaded via: firebase-app-compat.js and firebase-firestore-compat.js (CDN)
+
+   When using the compat version, all Firestore references use the
+   global `firebase.firestore()` namespace instead of modular imports.
+   ================================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAZ2_VxTslBu3G914Cgia24Bb4KAByGZ-o",
+  authDomain: "dda-x-itd-asg1.firebaseapp.com",
+  projectId: "dda-x-itd-asg1",
+  storageBucket: "dda-x-itd-asg1.firebasestorage.app",
+  messagingSenderId: "546989468790",
+  appId: "1:546989468790:web:14f1b308dcca2e51594357"
+};
+
+/* ================================================================
+   FIRESTORE DATA MODEL (for reference when connecting backend)
+   ================================================================
+   Collection: 'players'
+   Document ID: playerId (string, unique per player)
+
+   Document fields:
+     coins: number          — Player's current coin balance
+     treesPlanted: number   — Total trees ever planted
+     treesMatured: number   — Total trees ever harvested
+     forestLevel: number    — Current forest level (1+)
+     waterDrops: number     — Current water drops available
+     lastSaved: timestamp   — Firestore server timestamp of last save
+     forest: array          — Array of tree objects, one per grid plot
+
+   Tree object shape (inside forest array):
+     {
+       id: string,           — Unique tree ID (e.g., "plot_0_0")
+       type: string,         — Tree species (e.g., "oak")
+       plantedAt: number,    — Unix timestamp when planted
+       stage: number,        — Growth stage 0=seed, 1=sprout, 2=sapling, 3=tree, 4=mature
+       watered: boolean,      — Whether this tree was watered recently
+       stageTimer: number    — Timestamp when current stage began
+     }
+
+   Notes:
+   - gridRows × gridCols defines total plots (5×5 = 25 here)
+   - null entries in forest[] represent empty plots
+   - On load, trees advance stages based on elapsed time (timestamp-driven)
+   ================================================================ */
+
+/* ================================================================
+   2. GAME CONSTANTS
+   ================================================================ */
+const GRID_COLS = 5;
+const GRID_ROWS = 5;
+const TOTAL_PLOTS = GRID_COLS * GRID_ROWS;
+
+const STAGE_NAMES  = ['Seed', 'Sprout', 'Sapling', 'Tree', 'Mature'];
+const STAGE_COLORS = ['#92400e', '#22c55e', '#16a34a', '#15803d', '#15803d'];
+const STAGE_DURATIONS = [12, 20, 30, 45, Infinity]; // seconds per stage
+
+// Base costs & rewards at level 1, scaling per level
+function getPlantCost(level) { return 5 + Math.floor((level - 1) * 3); }
+function getHarvestReward(level) { return 10 + (level - 1) * 5; }
+function getMaxWaterDrops(level) { return 3 + level; }
+function getWaterRegenInterval() { return 30000; } // ms per drop
+
+// Water reduces remaining time by this fraction
+const WATER_BOOST = 0.4; // 40% time reduction
+
+// Harvest requires stage >= this
+const HARVEST_STAGE = 4;
+
+/* ================================================================
+   3. STATE MANAGEMENT
+   ================================================================ */
+let state = null;
+let selectedPlot = -1;     // Index of selected grid cell (-1 = none)
+let currentPlayerId = 'player_1'; // Demo player ID; change for multiplayer
+let firebaseAvailable = false;
+let firestoreRef = null;
+let unsubscribe = null;     // Firestore onSnapshot unsubscribe
+let saveTimer = null;       // Debounce timer for auto-save
+let waterRegenInterval = null;
+let gameLoopInterval = null;
+
+// Initialize default state
+function createDefaultState() {
+  const forest = [];
+  for (let i = 0; i < TOTAL_PLOTS; i++) forest.push(null);
+  return {
+    coins: 50,
+    treesPlanted: 0,
+    treesMatured: 0,
+    forestLevel: 1,
+    waterDrops: 5,
+    lastSaved: Date.now(),
+    forest: forest
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('sapling_save');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Validate basic structure
+      if (parsed && typeof parsed.coins === 'number' && Array.isArray(parsed.forest)) {
+        // Ensure forest array length matches grid
+        while (parsed.forest.length < TOTAL_PLOTS) parsed.forest.push(null);
+        parsed.forest.length = TOTAL_PLOTS;
+        return parsed;
+      }
+    }
+  } catch (e) { /* ignore corrupt data */ }
+  return null;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('sapling_save', JSON.stringify(state));
+  } catch (e) { /* storage full or unavailable */ }
+}
+
+function getState() {
+  if (!state) state = loadState() || createDefaultState();
+  return state;
+}
+
+/* ================================================================
+   4. FIREBASE LAYER
+   ================================================================ */
+
+// Detect if the config contains real credentials (not placeholders)
+function hasRealFirebaseConfig() {
+  return FIREBASE_CONFIG.apiKey &&
+         FIREBASE_CONFIG.apiKey !== 'YOUR_API_KEY_HERE' &&
+         FIREBASE_CONFIG.projectId &&
+         !FIREBASE_CONFIG.projectId.includes('YOUR_');
+}
+
+// Initialize Firebase app and Firestore
+async function initFirebase() {
+  if (!hasRealFirebaseConfig()) {
+    console.log('[Sapling] Firebase config is placeholder — using localStorage mode.');
+    return false;
+  }
+  try {
+    // Firebase v10 compat: firebase.initializeApp()
+    if (typeof firebase === 'undefined' || !firebase.apps || firebase.apps.length === 0) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    firestoreRef = firebase.firestore();
+    // Enable experimental forceLongPolling for better compatibility in some environments
+    firestoreRef.settings({ experimentalForceLongPolling: true });
+    firebaseAvailable = true;
+    console.log('[Sapling] Firebase initialized successfully.');
+    return true;
+  } catch (err) {
+    console.warn('[Sapling] Firebase init failed, falling back to localStorage:', err.message);
+    firebaseAvailable = false;
+    return false;
+  }
+}
+
+// Load game state from Firestore document
+async function loadGameState(playerId) {
+  if (!firebaseAvailable || !firestoreRef) {
+    console.log('[Sapling] Firestore not available, using localStorage.');
+    return null;
+  }
+  try {
+    const docRef = firestoreRef.collection('players').doc(playerId);
+    const docSnap = await docRef.get();
+    if (docSnap.exists) {
+      const data = docSnap.data();
+      // Process timestamp fields
+      if (data.lastSaved && data.lastSaved.toDate) {
+        data.lastSaved = data.lastSaved.toDate().getTime();
+      }
+      console.log('[Sapling] Loaded game state from Firestore for', playerId);
+      return data;
+    } else {
+      console.log('[Sapling] No player doc found, new player.');
+      return null;
+    }
+  } catch (err) {
+    console.warn('[Sapling] loadGameState error, falling back:', err.message);
+    return null;
+  }
+}
+
+// Save game state to Firestore (setDoc with merge for upsert)
+async function saveGameState(playerId) {
+  if (!firebaseAvailable || !firestoreRef) return;
+  try {
+    const docRef = firestoreRef.collection('players').doc(playerId);
+    const payload = {
+      coins: state.coins,
+      treesPlanted: state.treesPlanted,
+      treesMatured: state.treesMatured,
+      forestLevel: state.forestLevel,
+      waterDrops: state.waterDrops,
+      lastSaved: firebase.firestore.FieldValue.serverTimestamp(),
+      forest: state.forest.map(t => t ? { ...t } : null)
+    };
+    await docRef.set(payload, { merge: true });
+    state.lastSaved = Date.now();
+    console.log('[Sapling] Game state saved to Firestore.');
+  } catch (err) {
+    console.warn('[Sapling] saveGameState error:', err.message);
+  }
+}
+
+// Subscribe to real-time Firestore updates (live sync)
+function subscribeToGameState(playerId, callback) {
+  if (!firebaseAvailable || !firestoreRef) {
+    console.log('[Sapling] Firestore not available — no live subscription.');
+    return null;
+  }
+  try {
+    const docRef = firestoreRef.collection('players').doc(playerId);
+    const unsub = docRef.onSnapshot(
+      (docSnap) => {
+        if (docSnap.exists) {
+          const data = docSnap.data();
+          console.log('[Sapling] Live update received from Firestore.');
+          callback(data);
+        }
+      },
+      (err) => {
+        console.warn('[Sapling] onSnapshot error:', err.message);
+      }
+    );
+    console.log('[Sapling] Subscribed to Firestore realtime updates.');
+    return unsub;
+  } catch (err) {
+    console.warn('[Sapling] subscribeToGameState error:', err.message);
+    return null;
+  }
+}
+
+/* ================================================================
+   5. GAME LOGIC — Growth, Plant, Water, Harvest
+   ================================================================ */
+
+// Advance tree stages based on elapsed time (timestamp-driven)
+function advanceTreeGrowth(tree, elapsedSec) {
+  if (!tree || tree.stage >= HARVEST_STAGE) return tree;
+  let remaining = elapsedSec;
+  while (remaining > 0 && tree.stage < HARVEST_STAGE) {
+    const stageDuration = STAGE_DURATIONS[tree.stage];
+    const timeInStage = (Date.now() - tree.stageTimer) / 1000;
+    const remainingInStage = stageDuration - timeInStage;
+    if (remaining >= remainingInStage) {
+      // Advance to next stage
+      remaining -= remainingInStage;
+      tree.stage++;
+      tree.stageTimer = Date.now();
+      tree.watered = false;
+      if (tree.stage >= HARVEST_STAGE) break;
+    } else {
+      // Still growing in current stage
+      tree.stageTimer += remaining * 1000;
+      remaining = 0;
+    }
+  }
+  return tree;
+}
+
+// Process growth for all trees based on elapsed time since last tick
+let lastTickTime = Date.now();
+function processGrowth() {
+  const now = Date.now();
+  const elapsedSec = (now - lastTickTime) / 1000;
+  lastTickTime = now;
+  const s = getState();
+  let changed = false;
+  for (let i = 0; i < s.forest.length; i++) {
+    const tree = s.forest[i];
+    if (tree && tree.stage < HARVEST_STAGE) {
+      const prevStage = tree.stage;
+      advanceTreeGrowth(tree, elapsedSec);
+      if (tree.stage !== prevStage) changed = true;
+    }
+  }
+  if (changed) markDirty();
+}
+
+// Plant a seed in the selected empty plot
+function plantSeed() {
+  const s = getState();
+  if (selectedPlot < 0 || selectedPlot >= TOTAL_PLOTS) {
+    showToast('Select an empty plot first.', 'warning');
+    return;
+  }
+  if (s.forest[selectedPlot] !== null) {
+    showToast('This plot already has a tree.', 'warning');
+    return;
+  }
+  const cost = getPlantCost(s.forestLevel);
+  if (s.coins < cost) {
+    showToast('Not enough coins! Need ' + cost + ' 🪙', 'error');
+    return;
+  }
+  s.coins -= cost;
+  const now = Date.now();
+  s.forest[selectedPlot] = {
+    id: 'plot_' + selectedPlot,
+    type: 'oak',
+    plantedAt: now,
+    stage: 0,
+    watered: false,
+    stageTimer: now
+  };
+  s.treesPlanted++;
+  showToast('Planted a seed! 🌱', 'success');
+  saveDebounced();
+  render();
+}
+
+// Water the selected growing tree
+function waterTree() {
+  const s = getState();
+  if (selectedPlot < 0 || selectedPlot >= TOTAL_PLOTS) {
+    showToast('Select a tree first.', 'warning');
+    return;
+  }
+  const tree = s.forest[selectedPlot];
+  if (!tree) {
+    showToast('No tree here to water.', 'warning');
+    return;
+  }
+  if (tree.stage >= HARVEST_STAGE) {
+    showToast('This tree is already mature!', 'info');
+    return;
+  }
+  if (s.waterDrops < 1) {
+    showToast('No water drops left! Wait to regenerate.', 'error');
+    return;
+  }
+  s.waterDrops--;
+  tree.watered = true;
+  // Reduce remaining time in current stage by WATER_BOOST
+  const stageDuration = STAGE_DURATIONS[tree.stage];
+  const timeInStage = (Date.now() - tree.stageTimer) / 1000;
+  const remainingInStage = stageDuration - timeInStage;
+  const reduction = remainingInStage * WATER_BOOST;
+  tree.stageTimer += reduction * 1000;
+  showToast('Watered! Growth sped up 💧', 'info');
+  saveDebounced();
+  render();
+}
+
+// Harvest a mature tree
+function harvestTree() {
+  const s = getState();
+  if (selectedPlot < 0 || selectedPlot >= TOTAL_PLOTS) {
+    showToast('Select a tree first.', 'warning');
+    return;
+  }
+  const tree = s.forest[selectedPlot];
+  if (!tree) {
+    showToast('No tree here.', 'warning');
+    return;
+  }
+  if (tree.stage < HARVEST_STAGE) {
+    showToast('Tree not mature yet. Keep growing!', 'warning');
+    return;
+  }
+  const reward = getHarvestReward(s.forestLevel);
+  s.coins += reward;
+  s.treesMatured++;
+  s.forest[selectedPlot] = null;
+  // Level up check: every 5 trees matured
+  const newLevel = Math.floor(s.treesMatured / 5) + 1;
+  if (newLevel > s.forestLevel) {
+    s.forestLevel = newLevel;
+    // Bonus water drops on level up
+    s.waterDrops = Math.min(s.waterDrops + 3, getMaxWaterDrops(s.forestLevel));
+    showToast('🌲 Forest Level Up! Now Level ' + s.forestLevel, 'success');
+  }
+  // Show coin popup
+  showCoinPopup('+' + reward + ' 🪙', selectedPlot);
+  showToast('Harvested! +' + reward + ' coins', 'success');
+  saveDebounced();
+  render();
+}
+
+// Repair forest: reset everything (costs coins)
+function repairForest() {
+  const s = getState();
+  const cost = 15;
+  if (s.coins < cost) {
+    showToast('Not enough coins to repair!', 'error');
+    return;
+  }
+  s.coins -= cost;
+  // Reset forest to all empty but keep stats
+  for (let i = 0; i < TOTAL_PLOTS; i++) s.forest[i] = null;
+  showToast('Forest repaired! All plots cleared.', 'info');
+  saveDebounced();
+  render();
+}
+
+/* ================================================================
+   6. WATER DROP REGENERATION
+   ================================================================ */
+function startWaterRegen() {
+  if (waterRegenInterval) clearInterval(waterRegenInterval);
+  waterRegenInterval = setInterval(() => {
+    const s = getState();
+    const max = getMaxWaterDrops(s.forestLevel);
+    if (s.waterDrops < max) {
+      s.waterDrops++;
+      markDirty();
+      updateWaterDisplay();
+    }
+  }, getWaterRegenInterval());
+}
+
+function updateWaterDisplay() {
+  const s = getState();
+  const el = document.getElementById('stat-water');
+  if (el) el.textContent = s.waterDrops;
+}
+
+/* ================================================================
+   7. UI RENDERING
+   ================================================================ */
+function markDirty() {
+  // Trigger debounced save
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveState();
+    if (firebaseAvailable) saveGameState(currentPlayerId);
+  }, 1200);
+}
+
+function render() {
+  const s = getState();
+  updateStats(s);
+  renderForestGrid(s);
+  renderSelectedInfo(s);
+  renderLeaderboard(s);
+  renderForestStats(s);
+  updateWaterDisplay();
+  updateActionButtons(s);
+}
+
+function updateStats(s) {
+  document.getElementById('stat-coins').textContent = s.coins;
+  document.getElementById('stat-water').textContent = s.waterDrops;
+  document.getElementById('stat-trees').textContent = s.treesPlanted;
+  document.getElementById('stat-level').textContent = s.forestLevel;
+}
+
+function renderForestGrid(s) {
+  const grid = document.getElementById('forest-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < TOTAL_PLOTS; i++) {
+    const cell = document.createElement('div');
+    const tree = s.forest[i];
+    cell.className = 'forest-cell' + (tree ? '' : ' empty') + (i === selectedPlot ? ' selected' : '');
+    cell.setAttribute('role', 'gridcell');
+    cell.setAttribute('aria-label', tree ? 'Plot ' + i + ': ' + STAGE_NAMES[tree.stage] : 'Empty plot ' + i);
+    cell.tabIndex = 0;
+    cell.dataset.index = i;
+
+    // Click to select
+    cell.addEventListener('click', () => selectPlot(i));
+    cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPlot(i); } });
+
+    if (tree) {
+      const progress = getStageProgress(tree);
+      cell.innerHTML = `
+        <div class="tree-container">
+          <div class="tree-shape stage-${tree.stage}"></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+          <div class="tree-info">${STAGE_NAMES[tree.stage]}</div>
+        </div>
+        <span class="tree-stage-badge">${STAGE_NAMES[tree.stage]}</span>
+      `;
+      // Add growth animation if tree just advanced (we add a class that triggers once)
+      // This is handled by the animation CSS; the tree-shape gets a temporary "grew" class
+    }
+
+    grid.appendChild(cell);
+  }
+}
+
+function getStageProgress(tree) {
+  if (!tree || tree.stage >= HARVEST_STAGE) return 100;
+  const stageDuration = STAGE_DURATIONS[tree.stage];
+  const timeInStage = (Date.now() - tree.stageTimer) / 1000;
+  return Math.min(100, Math.max(0, (timeInStage / stageDuration) * 100));
+}
+
+function selectPlot(index) {
+  selectedPlot = index;
+  render();
+}
+
+function renderSelectedInfo(s) {
+  const info = document.getElementById('selected-info');
+  if (selectedPlot < 0 || selectedPlot >= TOTAL_PLOTS) {
+    info.innerHTML = '<span class="empty-hint">Click a plot to select it.</span>';
+    return;
+  }
+  const tree = s.forest[selectedPlot];
+  if (!tree) {
+    const cost = getPlantCost(s.forestLevel);
+    info.innerHTML = `<strong>Plot ${selectedPlot}</strong><br>Empty — Plant a seed (${cost} 🪙)`;
+  } else {
+    const progress = getStageProgress(tree);
+    const reward = tree.stage >= HARVEST_STAGE ? getHarvestReward(s.forestLevel) : 0;
+    const stageName = STAGE_NAMES[tree.stage];
+    info.innerHTML = `
+      <strong>Plot ${selectedPlot}</strong><br>
+      Stage: <strong>${stageName}</strong> (${tree.stage}/4)<br>
+      Progress: ${Math.round(progress)}%<br>
+      ${tree.stage >= HARVEST_STAGE ? `⛰️ Harvestable! Reward: ${reward} 🪙` : '⏳ Growing...'}
+    `;
+  }
+}
+
+function updateActionButtons(s) {
+  const plantBtn = document.getElementById('btn-plant');
+  const waterBtn = document.getElementById('btn-water');
+  const harvestBtn = document.getElementById('btn-harvest');
+  const repairBtn = document.getElementById('btn-repair');
+  const cost = getPlantCost(s.forestLevel);
+  const reward = getHarvestReward(s.forestLevel);
+
+  // Update cost labels
+  const costEl = document.getElementById('plant-cost');
+  if (costEl) costEl.textContent = '(' + cost + ' 🪙)';
+  const rewardEl = document.getElementById('harvest-reward');
+  if (rewardEl) rewardEl.textContent = '(' + reward + ' 🪙)';
+
+  if (selectedPlot < 0) {
+    plantBtn.disabled = true;
+    waterBtn.disabled = true;
+    harvestBtn.disabled = true;
+    return;
+  }
+  const tree = s.forest[selectedPlot];
+  plantBtn.disabled = tree !== null || s.coins < cost;
+  waterBtn.disabled = !tree || tree.stage >= HARVEST_STAGE || s.waterDrops < 1;
+  harvestBtn.disabled = !tree || tree.stage < HARVEST_STAGE;
+}
+
+function renderLeaderboard(s) {
+  const tbody = document.getElementById('lb-body');
+  // Demo leaderboard + current player
+  const demoEntries = [
+    { name: 'GreenThumb', trees: 47, coins: 820 },
+    { name: 'ForestKing', trees: 38, coins: 640 },
+    { name: 'OakWhisperer', trees: 29, coins: 490 },
+    { name: 'PineApprentice', trees: 18, coins: 310 },
+    { name: 'WillowWitch', trees: 12, coins: 200 },
+    { name: 'BirchBard', trees: 7, coins: 120 }
+  ];
+  // Add current player
+  const allEntries = [
+    { name: 'You', trees: s.treesMatured, coins: s.coins, isPlayer: true },
+    ...demoEntries
+  ];
+  // Sort by treesMatured descending
+  allEntries.sort((a, b) => b.trees - a.trees);
+  tbody.innerHTML = allEntries.map((e, i) => {
+    const hl = e.isPlayer ? ' class="highlight"' : '';
+    return `<tr${hl}>
+      <td class="lb-rank">${i + 1}</td>
+      <td class="lb-name">${e.name}${e.isPlayer ? ' ★' : ''}</td>
+      <td class="lb-trees">${e.trees}</td>
+      <td class="lb-coins">${e.coins}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderForestStats(s) {
+  const panel = document.getElementById('stats-panel');
+  const emptyPlots = s.forest.filter(t => t === null).length;
+  const growingTrees = s.forest.filter(t => t && t.stage < HARVEST_STAGE).length;
+  const matureTrees = s.forest.filter(t => t && t.stage >= HARVEST_STAGE).length;
+  panel.innerHTML = `
+    <div class="stat-item"><span class="stat-label">Empty Plots</span><span class="stat-value">${emptyPlots}/${TOTAL_PLOTS}</span></div>
+    <div class="stat-item"><span class="stat-label">Growing</span><span class="stat-value" style="color:var(--green)">${growingTrees}</span></div>
+    <div class="stat-item"><span class="stat-label">Mature (Ready)</span><span class="stat-value" style="color:var(--accent)">${matureTrees}</span></div>
+    <div class="stat-item"><span class="stat-label">Next Plant Cost</span><span class="stat-value">${getPlantCost(s.forestLevel)} 🪙</span></div>
+    <div class="stat-item"><span class="stat-label">Harvest Reward</span><span class="stat-value">${getHarvestReward(s.forestLevel)} 🪙</span></div>
+    <div class="stat-item"><span class="stat-label">Max Water Drops</span><span class="stat-value">${getMaxWaterDrops(s.forestLevel)} 💧</span></div>
+    <div class="stat-item"><span class="stat-label">Last Saved</span><span class="stat-value">${formatTimeAgo(s.lastSaved)}</span></div>
+  `;
+}
+
+function formatTimeAgo(ts) {
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 60) return diff + 's ago';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  return Math.floor(diff / 3600) + 'h ago';
+}
+
+/* ================================================================
+   8. TOAST & COIN POPUP SYSTEM
+   ================================================================ */
+function showToast(msg, type) {
+  type = type || 'info';
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { if (toast.parentNode) toast.remove(); }, 3200);
+}
+
+function showCoinPopup(text, plotIndex) {
+  const cell = document.querySelector('.forest-cell[data-index="' + plotIndex + '"]');
+  if (!cell) return;
+  const rect = cell.getBoundingClientRect();
+  const popup = document.createElement('div');
+  popup.className = 'coin-popup';
+  popup.textContent = text;
+  popup.style.left = (rect.left + rect.width / 2 - 30) + 'px';
+  popup.style.top = (rect.top - 10) + 'px';
+  document.getElementById('coin-popups').appendChild(popup);
+  setTimeout(() => { if (popup.parentNode) popup.remove(); }, 1300);
+}
+
+/* ================================================================
+   9. BACKGROUND PARTICLES (floating leaves)
+   ================================================================ */
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 15; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = (Math.random() * 100) + '%';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.width = (3 + Math.random() * 4) + 'px';
+    p.style.height = p.style.width;
+    container.appendChild(p);
+  }
+}
+
+/* ================================================================
+   10. EVENT HANDLERS
+   ================================================================ */
+document.getElementById('btn-plant').addEventListener('click', plantSeed);
+document.getElementById('btn-water').addEventListener('click', waterTree);
+document.getElementById('btn-harvest').addEventListener('click', harvestTree);
+document.getElementById('btn-repair').addEventListener('click', repairForest);
+document.getElementById('btn-reset').addEventListener('click', resetSave);
+
+function resetSave() {
+  if (!confirm('Reset all save data? This cannot be undone.')) return;
+  localStorage.removeItem('sapling_save');
+  state = createDefaultState();
+  saveState();
+  selectedPlot = -1;
+  lastTickTime = Date.now();
+  showToast('Save data reset. Fresh start!', 'info');
+  render();
+}
+
+/* ================================================================
+   11. GAME LOOP — 1-second tick for growth + UI updates
+   ================================================================ */
+function gameLoop() {
+  processGrowth();
+  render();
+}
+
+/* ================================================================
+   12. INITIALIZATION
+   ================================================================ */
+async function init() {
+  createParticles();
+
+  // Try Firebase initialization
+  const fbReady = await initFirebase();
+
+  // Load local state
+  state = loadState() || createDefaultState();
+  lastTickTime = Date.now();
+
+  if (fbReady && firebaseAvailable) {
+    // Firebase mode: try to load from Firestore
+    const fbState = await loadGameState(currentPlayerId);
+    if (fbState && fbState.forest) {
+      // Merge Firebase state with local state (Firestore takes priority)
+      state.coins = fbState.coins ?? state.coins;
+      state.treesPlanted = fbState.treesPlanted ?? state.treesPlanted;
+      state.treesMatured = fbState.treesMatured ?? state.treesMatured;
+      state.forestLevel = fbState.forestLevel ?? state.forestLevel;
+      state.waterDrops = fbState.waterDrops ?? state.waterDrops;
+      if (fbState.forest && fbState.forest.length === TOTAL_PLOTS) {
+        state.forest = fbState.forest;
+      }
+      state.lastSaved = Date.now();
+    }
+    // Subscribe to real-time updates
+    unsubscribe = subscribeToGameState(currentPlayerId, (fbData) => {
+      if (fbData && fbData.forest) {
+        state.coins = fbData.coins ?? state.coins;
+        state.treesPlanted = fbData.treesPlanted ?? state.treesPlanted;
+        state.treesMatured = fbData.treesMatured ?? state.treesMatured;
+        state.forestLevel = fbData.forestLevel ?? state.forestLevel;
+        state.waterDrops = fbData.waterDrops ?? state.waterDrops;
+        if (fbData.forest && fbData.forest.length === TOTAL_PLOTS) {
+          state.forest = fbData.forest;
+        }
+        lastTickTime = Date.now();
+        render();
+      }
+    });
+    // Update status pill
+    const statusEl = document.getElementById('firebase-status');
+    statusEl.textContent = 'Connected to Firebase';
+    statusEl.className = 'status-pill firebase';
+    console.log('[Sapling] Running in Firebase mode.');
+  } else {
+    // Local storage mode
+    const statusEl = document.getElementById('firebase-status');
+    statusEl.textContent = 'Local save';
+    statusEl.className = 'status-pill local';
+    console.log('[Sapling] Running in localStorage mode.');
+  }
+
+  // Initial render
+  render();
+
+  // Start game loop (1 second)
+  gameLoopInterval = setInterval(gameLoop, 1000);
+
+  // Start water drop regen
+  startWaterRegen();
+
+  // Periodic save (every 30s as safety net)
+  setInterval(() => {
+    saveState();
+    if (firebaseAvailable) saveGameState(currentPlayerId);
+  }, 30000);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === '1') plantSeed();
+    if (e.key === '2') waterTree();
+    if (e.key === '3') harvestTree();
+    if (e.key === 'Escape') { selectedPlot = -1; render(); }
+  });
+
+  console.log('[Sapling] Game initialized.');
+}
+
+// Boot the game
+init();
+</script>
+</body>
+</html>
