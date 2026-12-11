@@ -37,3 +37,43 @@ MonoBehaviour:
     m_SpecifySize: 1
     m_Name: Headphone
     m_Texture: {fileID: 2800000, guid: 85248767d2877624da1866e1824239e5, type: 3}
+  - m_SerializedGuid:
+      m_GuidLow: 5317905657367763209
+      m_GuidHigh: 9881547404971066520
+    m_SerializedTextureGuid:
+      m_GuidLow: 4716600970228320733
+      m_GuidHigh: 1067887466266616825
+    m_Size: {x: 0.5, y: 0.6524823}
+    m_SpecifySize: 1
+    m_Name: MoneyTree
+    m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 5433892428164973704
+      m_GuidHigh: 5730873552886085792
+    m_SerializedTextureGuid:
+      m_GuidLow: 8679743673799744709
+      m_GuidHigh: 15700132419834578889
+    m_Size: {x: 0.5, y: 0.6560284}
+    m_SpecifySize: 1
+    m_Name: WateringCanDisplay
+    m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 5075255195929589180
+      m_GuidHigh: 13635001685727816879
+    m_SerializedTextureGuid:
+      m_GuidLow: 2784437047837265723
+      m_GuidHigh: 10356094530897956152
+    m_Size: {x: 0.5, y: 0.6553571}
+    m_SpecifySize: 1
+    m_Name: SqueezeBottleDisplay
+    m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 4691539340815871761
+      m_GuidHigh: 6322155358069036687
+    m_SerializedTextureGuid:
+      m_GuidLow: 7373786988723907514
+      m_GuidHigh: 17778746876772736649
+    m_Size: {x: 0.5, y: 0.6535714}
+    m_SpecifySize: 1
+    m_Name: SprayBottleDisplay
+    m_Texture: {fileID: 0}

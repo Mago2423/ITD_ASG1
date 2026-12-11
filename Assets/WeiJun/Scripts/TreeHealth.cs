@@ -84,7 +84,6 @@ public class TreeHealth : MonoBehaviour
         // Apply dehydration AFTER showing the panel
         treeWatering.DehydrationDay();
         mainUI.ToggleNavBar();
-
         // Save the dehydration changes
         treeInspect.UpdateData(() =>
         {

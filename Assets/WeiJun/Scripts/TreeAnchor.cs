@@ -37,14 +37,14 @@ public class TreeAnchor : MonoBehaviour
             treeWatering.WateringEquipmentRotation
         );
 
-        Destroy(currentWateringEffect, 1.5f);
+        Destroy(currentWateringEffect, 1f);
 
         // Destroy the detected watering equipment
         GameObject equipmentToDestroy = other.transform.root.gameObject;
 
         Debug.Log("Destroying equipment: " + equipmentToDestroy.name);
 
-        Destroy(equipmentToDestroy, 1.5f);
+        Destroy(equipmentToDestroy, 1f);
 
         // Clear the stored reference
         if (treeWatering.CurrentWateringEquipment == equipmentToDestroy)

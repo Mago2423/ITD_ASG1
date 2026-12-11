@@ -24,6 +24,7 @@ public class MainUI : MonoBehaviour
     public void ToggleNavBar()
     {
         NavBar.SetActive(!NavBar.activeSelf);
+        Debug.Log("Toggle NavBar");
     }
     public void ToggleLog()
     {

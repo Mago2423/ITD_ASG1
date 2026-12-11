@@ -14,7 +14,8 @@ public class TreeWatering : MonoBehaviour
     public Transform TreeTransform;
 
     public GameObject WateringCanPrefab;
-    public GameObject SprinklerPrefab;
+    public GameObject SprayBottlePrefab;
+    public GameObject SmallSqueezeBottlePrefab;
 
     public GameObject CurrentWateringEquipment;
     public Vector3 WateringEquipmentPosition;
@@ -82,7 +83,7 @@ public class TreeWatering : MonoBehaviour
         treeInspect.EquippedItem = "Spray Bottle";
 
         CurrentWateringEquipment  = Instantiate(
-            SprinklerPrefab,
+            SprayBottlePrefab,
             WateringSpawnPoint.position,
             WateringSpawnPoint.rotation
         );
@@ -105,7 +106,7 @@ public class TreeWatering : MonoBehaviour
         treeInspect.EquippedItem = "Small Squeeze Bottle";
 
         CurrentWateringEquipment  = Instantiate(
-            WateringCanPrefab,
+            SmallSqueezeBottlePrefab,
             WateringSpawnPoint.position,
             WateringSpawnPoint.rotation
         );

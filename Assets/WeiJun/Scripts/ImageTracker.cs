@@ -1,8 +1,8 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
-
 
 public class ImageTracker : MonoBehaviour
 {
@@ -14,79 +14,143 @@ public class ImageTracker : MonoBehaviour
     [SerializeField]
     private GameObject[] placeablePrefabs;
 
-    private Dictionary<string, GameObject> spawnedPrefabs = new Dictionary<string, GameObject>();
+    // Original prefabs, identified by reference image name.
+    private Dictionary<string, GameObject> prefabLookup =
+        new Dictionary<string, GameObject>();
 
-    private Dictionary<GameObject, GameObject> spawnedObjects = new Dictionary<GameObject, GameObject>();
-
-    private string[] someArray = new string[]{"Image1", "Image2", "Image3"};
+    // Separate instances for each physical tracked image.
+    private Dictionary<TrackableId, GameObject> spawnedPrefabs =
+        new Dictionary<TrackableId, GameObject>();
+        
 
     private void Start()
     {
-        if (trackedImageManager != null)
+        Debug.Log("ImageTracker Start() is running!");
+
+        if (trackedImageManager == null)
         {
-            trackedImageManager.trackablesChanged.AddListener(OnImageChanged);
-            SetupPrefabs();
+            Debug.LogError("Tracked Image Manager is not assigned!");
+            return;
         }
+
+        SetupPrefabs();
+
+        trackedImageManager.trackablesChanged.AddListener(OnImageChanged);
     }
 
     void SetupPrefabs()
     {
         foreach (GameObject prefab in placeablePrefabs)
         {
-            GameObject newPrefab = Instantiate(prefab);
-            newPrefab.name = prefab.name;
-            newPrefab.SetActive(false);
-            spawnedPrefabs.Add(prefab.name, newPrefab);
-            spawnedObjects.Add(newPrefab, prefab);
+            if (prefab == null)
+                continue;
+
+            prefabLookup[prefab.name] = prefab;
+
+            Debug.Log("Registered prefab: " + prefab.name);
         }
     }
 
-    void OnImageChanged(ARTrackablesChangedEventArgs<ARTrackedImage> eventArgs)
+    void OnImageChanged(
+        ARTrackablesChangedEventArgs<ARTrackedImage> eventArgs)
     {
         foreach (ARTrackedImage trackedImage in eventArgs.added)
-        {
             UpdateImage(trackedImage);
-        }
 
         foreach (ARTrackedImage trackedImage in eventArgs.updated)
-        {
             UpdateImage(trackedImage);
-        }
 
-        foreach (KeyValuePair<TrackableId, ARTrackedImage> lostObj in eventArgs.removed)
+        foreach (var lostObj in eventArgs.removed)
         {
-            UpdateImage(lostObj.Value);
+            TrackableId id = lostObj.Value.trackableId;
+
+            if (spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
+            {
+                Destroy(spawnedPrefab);
+                spawnedPrefabs.Remove(id);
+            }
         }
     }
 
     void UpdateImage(ARTrackedImage trackedImage)
     {
-        if(trackedImage != null)
-        {
-            if (trackedImage.trackingState == TrackingState.Limited || trackedImage.trackingState == TrackingState.None)
-            {
-                //Disable the associated content
-                spawnedPrefabs[trackedImage.referenceImage.name].transform.SetParent(null);
-                spawnedPrefabs[trackedImage.referenceImage.name].SetActive(false);
-            }
-            else if (trackedImage.trackingState == TrackingState.Tracking)
-            {
-                //Enable the associated content
-                if(spawnedPrefabs[trackedImage.referenceImage.name].transform.parent != trackedImage.transform)
-                {
-                    Debug.Log("Enabling associated content: " + spawnedPrefabs[trackedImage.referenceImage.name].name);
-                    spawnedPrefabs[trackedImage.referenceImage.name].transform.SetParent(trackedImage.transform);
-                    spawnedPrefabs[trackedImage.referenceImage.name].transform.localPosition = spawnedObjects[spawnedPrefabs[trackedImage.referenceImage.name]].transform.localPosition;
-                    spawnedPrefabs[trackedImage.referenceImage.name].transform.localRotation = spawnedObjects[spawnedPrefabs[trackedImage.referenceImage.name]].transform.localRotation;
+        if (trackedImage == null)
+            return;
 
-                    spawnedPrefabs[trackedImage.referenceImage.name].SetActive(true);
-                    if (trackedImage.referenceImage.name == "TreeImage")
+        string imageName = trackedImage.referenceImage.name;
+        TrackableId id = trackedImage.trackableId;
+
+        if (!prefabLookup.TryGetValue(imageName, out GameObject prefab))
+        {
+            Debug.LogError("No prefab found for: " + imageName);
+            return;
+        }
+
+        // Create a separate instance for each physical image.
+        if (!spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
+        {
+            spawnedPrefab = Instantiate(prefab, trackedImage.transform);
+
+            spawnedPrefab.name = prefab.name;
+
+            spawnedPrefab.transform.localPosition =
+                prefab.transform.localPosition;
+
+            spawnedPrefab.transform.localRotation =
+                prefab.transform.localRotation;
+
+            spawnedPrefab.transform.localScale =
+                prefab.transform.localScale;
+
+            spawnedPrefabs.Add(id, spawnedPrefab);
+
+            Debug.Log("Created prefab for: " + imageName);
+        }
+
+        if (trackedImage.trackingState == TrackingState.Tracking)
+        {
+            spawnedPrefab.SetActive(true);
+
+            Debug.Log("Enabling associated content: " + imageName);
+
+            // Detect the tree using its Tag.
+            if (spawnedPrefab.CompareTag("Tree"))
+            {
+                if (treeWatering != null)
+                {
+                    // Assign the tree position
+                    treeWatering.TreeTransform = spawnedPrefab.transform;
+
+                    // Find TreeAnchor inside the spawned tree
+                    TreeAnchor anchor =
+                        spawnedPrefab.GetComponentInChildren<TreeAnchor>();
+
+                    if (anchor != null)
                     {
-                        treeWatering.TreeTransform =
-                            spawnedPrefabs[trackedImage.referenceImage.name].transform;
+                        // Connect TreeAnchor to TreeWatering
+                        anchor.treeWatering = treeWatering;
+
+                        Debug.Log("TreeAnchor connected to TreeWatering!");
+                    }
+                    else
+                    {
+                        Debug.LogError("TreeAnchor was not found!");
                     }
                 }
             }
+        }
+        else
+        {
+            spawnedPrefab.SetActive(true); //So it does not disapear when you look away
+            Debug.Log("looked away from: " + imageName);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (trackedImageManager != null)
+        {
+            trackedImageManager.trackablesChanged.RemoveListener(OnImageChanged);
         }
     }
 }
