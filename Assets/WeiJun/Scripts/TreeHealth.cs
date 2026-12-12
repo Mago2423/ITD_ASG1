@@ -67,12 +67,6 @@ public class TreeHealth : MonoBehaviour
 
             Debug.Log("Plant prefab and particle effects refreshed!");
 
-            // Update Firebase
-            treeInspect.UpdateData(() =>
-            {
-                Debug.Log("Tree watering data update completed!");
-                Debug.Log("Final hydration value: " + treeInspect.HydrationValue);
-            });
         });
     }
 
@@ -82,7 +76,7 @@ public class TreeHealth : MonoBehaviour
     {
         bgm.Pause();
         // Read latest Firebase data
-        treeInspect.ReadTree(success =>
+        treeInspect.ReadPlayerData(success =>
         {
             if (!success)
             {
@@ -176,7 +170,7 @@ public class TreeHealth : MonoBehaviour
         treeWatering.DehydrationDay();
         treeFertiliser.SoilDeteriorationDay();
         TreeGrowthStageCalculate();
-        mainUI.ToggleNavBar();
+        mainUI.NavBar.SetActive(true);
         mainUI.ToggleTaskBar();
 
         bgm.UnPause();
@@ -311,11 +305,10 @@ public class TreeHealth : MonoBehaviour
     {
         treeInspect.SetDefaultTreeValues();
 
-        treeInspect.UpdateTree(() =>
+        treeInspect.UpdateData(() =>
         {
-            Debug.Log("Tree reset successfully!");
+            Debug.Log("Player data reset successfully!");
 
-            // Return to menu after saving
             SceneManager.LoadScene("MenuScene");
         });
 

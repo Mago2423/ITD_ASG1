@@ -36,44 +36,42 @@ public class TreeWatering : MonoBehaviour
 
     public void Start()
     {
-        if (treeInspect.WateringCanBought == false)
-        {
-            WateringCanSpawnButton.interactable = false;
-        }
-        else if (treeInspect.WateringCanBought == false)
-        {
-            WateringCanSpawnButton.interactable = true;
-        }
-        if (treeInspect.SprayBottleBought == false)
-        {
-            SprayBottleSpawnButton.interactable = false;
-        }
-        else if (treeInspect.SprayBottleBought == false)
-        {
-            SprayBottleSpawnButton.interactable = true;
-        }
+        WateringCanSpawnButton.interactable = treeInspect.WateringCanBought;
+        SprayBottleSpawnButton.interactable = treeInspect.SprayBottleBought;
         
     }
     public void WaterTree()
     {
-        treeInspect.ReadTree(success =>
+        // Preserve the selected equipment values before reading Firebase
+        int selectedWateringAmount = treeInspect.WateringAmount;
+        string selectedEquipment = treeInspect.EquippedItem;
+
+        treeInspect.ReadPlayerData(success =>
         {
             if (!success)
+            {
+                Debug.LogError("Failed to read player data before watering!");
                 return;
+            }
+
+            // Restore the selected equipment values
+            treeInspect.WateringAmount = selectedWateringAmount;
+            treeInspect.EquippedItem = selectedEquipment;
 
             treeHealth.CalculateGrowthStage();
 
-            // Update hydration
+            // Increase hydration
             treeInspect.HydrationValue += treeInspect.WateringAmount;
 
-            // Check hydration condition
+            // Update hydration condition
             UpdateHydration();
+
             treeHealth.CalculateTreeCondition();
 
-            // Spawn particle effects
+            // Update particle effects
             TreeParticleEffects();
 
-            // Save updated data to Firebase
+            // Save all four Firebase sections
             treeInspect.UpdateData(() =>
             {
                 Debug.Log("Tree watering data update completed!");
@@ -84,7 +82,7 @@ public class TreeWatering : MonoBehaviour
             mainUI.UpdateClaimButton();
         });
     }
-    
+        
 
 
     public void SpawnWateringCan()

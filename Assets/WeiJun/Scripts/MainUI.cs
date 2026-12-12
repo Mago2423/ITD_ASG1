@@ -38,15 +38,14 @@ public class MainUI : MonoBehaviour
     {
         if (treeInspect.hydration != "Poor")
         {
-            claimButton.interactable = true;
-            TaskText.text = "Water the Tree until Hydrated (Done)";
+            claimButton.interactable = false;
+            TaskText.text = "Water the Tree until Hydrated (Not Done)";
         }
         else
         {
-            claimButton.interactable = false;
+            claimButton.interactable = !treeInspect.taskDone;
             TaskText.text = "Tree is Hydrated. Claim your 5 Coins";
         }
-        Debug.Log("UpdateClaimButton Ran");
     }
 
     public void PressClaimButton()
@@ -66,7 +65,7 @@ public class MainUI : MonoBehaviour
 
             CoinsText.text = $"Coins: {treeInspect.Coins}";
 
-            treeInspect.UpdateHiddenInfo(() =>
+            treeInspect.UpdateData(() =>
             {
                 Debug.Log("Coins and task completion saved!");
             });
@@ -115,11 +114,11 @@ public class MainUI : MonoBehaviour
             BuyWateringCanButton.interactable = false;
             treeWatering.WateringCanSpawnButton.interactable = true;
 
-            treeInspect.UpdateHiddenInfo(() =>
+            treeInspect.UpdateData(() =>
             {
                 Debug.Log("Watering Can purchase saved!");
             });
-            CoinsText.text = "Coins:{treeInspect.Coins}";
+            CoinsText.text = $"Coins: {treeInspect.Coins}";
         }
         else if (treeInspect.Coins < 10)
         {
@@ -139,11 +138,11 @@ public class MainUI : MonoBehaviour
             BuySprayBottleButton.interactable = false;
             treeWatering.SprayBottleSpawnButton.interactable = true;
 
-            treeInspect.UpdateHiddenInfo(() =>
+            treeInspect.UpdateData(() =>
             {
                 Debug.Log("Spray Bottle purchase saved!");
             });
-            CoinsText.text = "Coins:{treeInspect.Coins}";
+            CoinsText.text = $"Coins: {treeInspect.Coins}";
         }
         else if (treeInspect.Coins < 5)
         {
