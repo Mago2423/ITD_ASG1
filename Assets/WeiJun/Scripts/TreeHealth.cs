@@ -40,43 +40,68 @@ public class TreeHealth : MonoBehaviour
     }
 
     
+    
     public void DaySkip()
     {
-        //read
+        // Read latest Firebase data
         treeInspect.ReadTree(success =>
         {
             if (!success)
+            {
+                Debug.LogError("Failed to read tree!");
                 return;
-            UpdateTreeHealth();
+            }
+
             // Increase game day
             treeInspect.GameDay += 1;
 
-            // Update hidden info and tree data
+            // Update growth stage and condition
+            TreeGrowthStageCalculate();
+            CalculateTreeCondition();
+
+            // Update health once
+            UpdateTreeHealth();
+
+            // Determine game outcome before saving
+            if (treeInspect.treeHealth <= 0)
+            {
+                treeInspect.GameOver = true;
+                treeInspect.Win = false;
+                TotalScoreCalculate();
+            }
+            else if (treeInspect.growthStage == "Juvenile" &&
+                    treeInspect.GameDay > 20)
+            {
+                treeInspect.Win = true;
+                treeInspect.GameOver = false;
+            }
+            else
+            {
+                treeInspect.Win = false;
+                treeInspect.GameOver = false;
+            }
+
+            // Save hiddenInfo and tree data
             treeInspect.UpdateData(() =>
             {
-                // Check health after updating
-                if (treeInspect.treeHealth <= 0)
+                if (treeInspect.GameOver)
                 {
-                    TotalScoreCalculate();
                     UpdateGameOverPanel();
-
                     GameoverScreen.SetActive(true);
-                    treeInspect.GameOver = true;
                     Debug.Log("Toggle GameoverPanel");
                 }
-                else if (treeInspect.growthStage == "Juvenile" && treeInspect.GameDay > 20)
+                else if (treeInspect.Win)
                 {
                     WinScreen.SetActive(true);
-                    treeInspect.Win = true;
                     Debug.Log("Toggle WinPanel");
                 }
                 else
                 {
                     endOfDayPanel.SetActive(true);
-                    Debug.Log("Toggle EndofDayPanel");
+                    UpdateEndDayPanel();
                     mainUI.ToggleNavBar();
+                    Debug.Log("Toggle EndofDayPanel");
                 }
-
 
                 Debug.Log("DaySkip Ran");
             });

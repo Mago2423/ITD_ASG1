@@ -151,17 +151,21 @@ public class ImageTracker : MonoBehaviour
                 {
                     treeWatering.TreeTransform = spawnedPrefab.transform;
 
-                    TreeAnchor anchor =
-                        spawnedPrefab.GetComponentInChildren<TreeAnchor>();
+                    TreeAnchor anchor = spawnedPrefab.GetComponent<TreeAnchor>();
 
                     if (anchor != null)
                     {
                         anchor.treeWatering = treeWatering;
+                        Debug.Log("TreeAnchor connected to TreeWatering!");
                     }
                     else
                     {
-                        Debug.LogError("TreeAnchor was not found!");
+                        Debug.LogError("TreeAnchor was not found on the parent!");
                     }
+                }
+                else
+                {
+                    Debug.LogError("TreeWatering is not assigned in ImageTracker!");
                 }
             }
         }

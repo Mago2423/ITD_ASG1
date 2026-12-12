@@ -8,11 +8,10 @@ public class TreeAnchor : MonoBehaviour
 
     public GameObject WateringEffectPrefab;
 
-    private bool isWatering = false;
 
     public void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("WateringEquipment") && !isWatering)
+        if (other.CompareTag("WateringEquipment") )
         {
             Debug.Log("Watering equipment entered tree trigger!");
             StartCoroutine(WateringSequence(other));
@@ -21,7 +20,6 @@ public class TreeAnchor : MonoBehaviour
 
     IEnumerator WateringSequence(Collider other)
     {
-        isWatering = true;
 
         // Get the equipment's actual position and rotation
         treeWatering.WateringEquipmentPosition = other.transform.position;
@@ -56,6 +54,5 @@ public class TreeAnchor : MonoBehaviour
 
         yield return new WaitForSeconds(3f);
 
-        isWatering = false;
     }
 }
