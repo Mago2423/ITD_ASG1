@@ -15,7 +15,7 @@ public class TreeFertiliser : MonoBehaviour
     public GameObject OverFertilisedEffectPrefab;
     public GameObject UnderFertilisedEffectPrefab;
     private GameObject CurrentTreeFertiliserParticleEffect;
-    public Transform TreeFertiliserTransform;
+    public Transform TreeTransform;
 
     public GameObject FertiliserBigPrefab;
     public GameObject FertiliserMediumPrefab;
@@ -62,7 +62,7 @@ public class TreeFertiliser : MonoBehaviour
     
 
 
-    public void SpawnWateringCan()
+    public void SpawnFertiliserBig()
     {
         // Destroy previous equipment if it exists
         if (CurrentFertiliserEquipment != null)
@@ -86,7 +86,7 @@ public class TreeFertiliser : MonoBehaviour
         Debug.Log("Watering Can spawned.");
     }
 
-    public void SpawnSprayBottle()
+    public void SpawnFertiliserMedium()
     {
         // Destroy previous equipment if it exists
         if (CurrentFertiliserEquipment != null)
@@ -110,7 +110,7 @@ public class TreeFertiliser : MonoBehaviour
         Debug.Log("Spray Bottle spawned.");
     }
 
-    public void SpawnSmallSqueezeBottle()
+    public void SpawnFertiliserSmall()
     {
         // Destroy previous equipment if it exists
         if (CurrentFertiliserEquipment != null)
@@ -281,8 +281,8 @@ public class TreeFertiliser : MonoBehaviour
         {
             CurrentTreeFertiliserParticleEffect = Instantiate(
                 OverFertilisedEffectPrefab,
-                TreeFertiliserTransform.position,
-                TreeFertiliserTransform.rotation
+                TreeTransform.position,
+                TreeTransform.rotation
             );
 
             Debug.Log("Tree is overFertilised!");
@@ -291,8 +291,8 @@ public class TreeFertiliser : MonoBehaviour
         {
             CurrentTreeFertiliserParticleEffect = Instantiate(
                 UnderFertilisedEffectPrefab,
-                TreeFertiliserTransform.position,
-                TreeFertiliserTransform.rotation
+                TreeTransform.position,
+                TreeTransform.rotation
             );
 
             Debug.Log("Tree is underFertilised!");

@@ -17,6 +17,7 @@ public class TreeHealth : MonoBehaviour
     public AudioSource pagesSound;
     public AudioSource ButtonPress2Sound;
     public AudioSource BuySound;
+    public AudioSource FertiliserSound;
 
     public AudioSource bgm;
 

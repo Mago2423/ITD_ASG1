@@ -8,6 +8,7 @@ public class ImageTracker : MonoBehaviour
 {
     public TreeWatering treeWatering;
     public TreeHealth treeHealth;
+    public TreeFertiliser treeFertiliser;
 
     [SerializeField]
     private ARTrackedImageManager trackedImageManager;
@@ -144,13 +145,22 @@ public class ImageTracker : MonoBehaviour
                     treeWatering.WateringSpawnPoint = spawnedPrefab.transform;
                 }
             }
+            if (spawnedPrefab.CompareTag("FertilisingSpawnPoint"))
+            {
+                if (treeFertiliser != null)
+                {
+                    treeFertiliser.FertiliserSpawnPoint = spawnedPrefab.transform;
+                }
+            }
 
             // Detect the tree using its Tag.
             if (spawnedPrefab.CompareTag("Tree"))
             {
-                if (treeWatering != null)
+                if (treeWatering != null && treeFertiliser != null)
                 {
                     treeWatering.TreeTransform = spawnedPrefab.transform;
+                    treeFertiliser.TreeTransform = spawnedPrefab.transform;
+
 
                     TreeAnchor anchor = spawnedPrefab.GetComponent<TreeAnchor>();
 
@@ -158,6 +168,7 @@ public class ImageTracker : MonoBehaviour
                     {
                         anchor.treeWatering = treeWatering;
                         anchor.treeHealth = treeHealth;
+                        anchor.treeFertiliser = treeFertiliser;
                         //Debug.Log("TreeAnchor connected to TreeWatering!");
                     }
                     else

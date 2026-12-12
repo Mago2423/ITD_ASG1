@@ -4767,7 +4767,7 @@ GameObject:
   - component: {fileID: 198679442476388764}
   - component: {fileID: 199266017805695016}
   m_Layer: 0
-  m_Name: WildFire
+  m_Name: WildFire 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
