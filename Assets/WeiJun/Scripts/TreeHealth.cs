@@ -16,7 +16,11 @@ public class TreeHealth : MonoBehaviour
     public TMP_Text EndDaySoilQuality;
     public TMP_Text EndDayLightExposure;
     public TMP_Text EndDayGameDay;
-    public TMP_Text EndGameScore;
+
+    public TMP_Text GameOverTreeName;
+    public TMP_Text GameOverTreeHealth;
+    public TMP_Text GameOverGameDay;
+    public TMP_Text GameOverScore;
 
     public GameObject WinScreen;
     public GameObject GameoverScreen;
@@ -43,7 +47,7 @@ public class TreeHealth : MonoBehaviour
         {
             if (!success)
                 return;
-
+            UpdateTreeHealth();
             // Increase game day
             treeInspect.GameDay += 1;
 
@@ -54,11 +58,13 @@ public class TreeHealth : MonoBehaviour
                 if (treeInspect.treeHealth <= 0)
                 {
                     TotalScoreCalculate();
+                    UpdateGameOverPanel();
+
                     GameoverScreen.SetActive(true);
                     treeInspect.GameOver = true;
                     Debug.Log("Toggle GameoverPanel");
                 }
-                else if (treeInspect.GameDay >= 100)
+                else if (treeInspect.growthStage == "Juvenile" && treeInspect.GameDay > 20)
                 {
                     WinScreen.SetActive(true);
                     treeInspect.Win = true;
@@ -83,11 +89,20 @@ public class TreeHealth : MonoBehaviour
         endOfDayPanel.SetActive(!endOfDayPanel.activeSelf);
         // Apply dehydration AFTER showing the panel
         treeWatering.DehydrationDay();
+        TreeGrowthStageCalculate();
         mainUI.ToggleNavBar();
         // Save the dehydration changes
-        treeInspect.UpdateData(() =>
+        // Save hidden info first
+        treeInspect.UpdateHiddenInfo(() =>
         {
-            Debug.Log("Dehydration updated and saved.");
+            Debug.Log("Hidden info saved!");
+
+            // Save tree data after hidden info finishes
+            treeInspect.UpdateTree(() =>
+            {
+                Debug.Log("Tree data saved!");
+                Debug.Log("Dehydration successfully saved to Firebase.");
+            });
         });
     }
 
@@ -231,11 +246,40 @@ public class TreeHealth : MonoBehaviour
 
         Debug.Log("UpdateEndDayPanel Ran");
     }
+
+    public void UpdateGameOverPanel()
+    {
+        GameOverTreeName.text = "Tree: " + treeInspect.treeName;
+        GameOverTreeHealth.text = "Health: " + treeInspect.treeHealth;
+        GameOverGameDay.text = "Day: " + treeInspect.GameDay;
+        GameOverScore.text = "Score: " + treeInspect.Score;
+    }
     public void TotalScoreCalculate()
     {
-        int TotalScore = 0;
+        CalculateTreeCondition();
         CalculateGrowthStage();
-        TotalScore = totalScore*treeInspect.GameDay*treeInspect.GrowthStageNO;
-        EndGameScore.text = $"Score: {TotalScore}";
+        treeInspect.Score = totalScore*treeInspect.GameDay*treeInspect.GrowthStageNO;
+        GameOverScore.text = $"Score: {treeInspect.Score}";
+    }
+    public void TreeGrowthStageCalculate()
+    {
+        switch (treeInspect.GameDay)
+        {
+            case <= 5:
+                treeInspect.growthStage = "Seedling";
+                break;
+            case <= 10:
+                treeInspect.growthStage = "Sprout";
+                break;
+            case <= 15:
+                treeInspect.growthStage = "Sapling";
+                break;
+            case <= 20:
+                treeInspect.growthStage = "Juvenile";
+                break;
+            default:
+                Debug.Log("Growth stage is more than juvenile, past day 20");
+                break;
+        }
     }
 }

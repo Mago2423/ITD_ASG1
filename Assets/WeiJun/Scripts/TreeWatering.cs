@@ -22,6 +22,14 @@ public class TreeWatering : MonoBehaviour
     public Quaternion WateringEquipmentRotation;
     public Transform WateringSpawnPoint;
 
+    public GameObject SeedlingPrefab;
+    public GameObject NormalSproutPrefab;
+    public GameObject NormalSaplingPrefab;
+    public GameObject NormalJuvenilePrefab;
+    public GameObject WitheredSproutPrefab;
+    public GameObject WitheredSaplingPrefab;
+    public GameObject WitheredJuvenilePrefab;
+
     public void WaterTree()
     {
         treeInspect.ReadTree(success =>
@@ -287,5 +295,52 @@ public class TreeWatering : MonoBehaviour
         Debug.Log("TreeParticleEffects Ran");
     }
 
-    
+    public GameObject GetTreePrefab()
+    {
+        switch (treeInspect.growthStage)
+        {
+            case "Seedling":
+                Debug.Log("Spawning Seedling Prefab");
+                return SeedlingPrefab;
+
+            case "Sprout":
+                if (treeInspect.treeCondition == "Withering")
+                {
+                    Debug.Log("Spawning Withered Sprout Prefab");
+                    return WitheredSproutPrefab;
+                }
+                else
+                {
+                    Debug.Log("Spawning Normal Sprout Prefab");
+                    return NormalSproutPrefab;
+                }
+
+            case "Sapling":
+                if (treeInspect.treeCondition == "Withering")
+                {
+                    Debug.Log("Spawning Withered Sapling Prefab");
+                    return WitheredSaplingPrefab;
+                }
+                else
+                {
+                    Debug.Log("Spawning Normal Sapling Prefab");
+                    return NormalSaplingPrefab;
+                }
+
+            case "Juvenile":
+                if (treeInspect.treeCondition == "Withering")
+                {
+                    Debug.Log("Spawning Withered Juvenile Prefab");
+                    return WitheredJuvenilePrefab;
+                }
+                else
+                {
+                    Debug.Log("Spawning Normal Juvenile Prefab");
+                    return NormalJuvenilePrefab;
+                }
+            default:
+                Debug.Log("Spawning Seedling Prefab");
+                return SeedlingPrefab;
+        }
+    }
 }

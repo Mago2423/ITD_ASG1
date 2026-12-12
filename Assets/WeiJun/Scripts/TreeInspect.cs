@@ -49,9 +49,11 @@ public class TreeInspect : MonoBehaviour
     public int WateringAmount;
     public bool GameOver;
     public bool Win;
+    public int Score;
     
 
     public TreeHealth treeHealthScript;
+    public ImageTracker imageTracker;
 
     public void Start()
     {
@@ -98,6 +100,7 @@ public class TreeInspect : MonoBehaviour
         public int WateringAmount;
         public bool GameOver;
         public bool Win;
+        public int Score;
     }
 
     public void UpdateValueHiddenInfo(HiddenInfo hiddenInfo)
@@ -123,6 +126,7 @@ public class TreeInspect : MonoBehaviour
         hiddenInfo.WateringAmount = WateringAmount;
         hiddenInfo.GameOver = GameOver;
         hiddenInfo.Win = Win;
+        hiddenInfo.Score = Score;
         var json = JsonUtility.ToJson(hiddenInfo);
 
         FirebaseDatabase.DefaultInstance
@@ -262,8 +266,6 @@ public class TreeInspect : MonoBehaviour
     {
         // Check tree condition for update tree health
         treeHealthScript.CalculateTreeCondition();
-        // Save updated health to Firebase
-        treeHealthScript.UpdateTreeHealth();
         
         var tree = new Tree();
 
@@ -303,6 +305,8 @@ public class TreeInspect : MonoBehaviour
                     //update data of tree for endofdaypanel - works with update tree
                     treeHealthScript.UpdateEndDayPanel();
 
+                    imageTracker.RefreshTreePrefabs();
+
                     Debug.Log("Update Tree Ran");
 
                     onComplete?.Invoke();
@@ -313,6 +317,7 @@ public class TreeInspect : MonoBehaviour
 
     public void SetDefaultTreeValues()
     {
+        // Reset tree values
         treeName = "My Tree";
         treeHealth = 20;
         growthStage = "Seedling";
@@ -327,11 +332,20 @@ public class TreeInspect : MonoBehaviour
         timeUntilNextStage = "7 days";
         GameDay = 0;
 
+        // Reset hidden info values
         GrowthStageNO = 1;
         HydrationValue = 50;
         DehydrationRate = 1;
+        EquippedItem = "";
+        OverWatered = false;
+        UnderWatered = false;
+        UnderWateredMultiplier = 1;
+        WateringAmount = 0;
+        GameOver = false;
+        Win = false;
+        Score = 0;
 
-        Debug.Log("Default tree values assigned!");
+        Debug.Log("Tree reset to default values!");
     }
 
 }

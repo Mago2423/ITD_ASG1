@@ -21,6 +21,8 @@ public class ImageTracker : MonoBehaviour
     // Separate instances for each physical tracked image.
     private Dictionary<TrackableId, GameObject> spawnedPrefabs =
         new Dictionary<TrackableId, GameObject>();
+
+    
         
 
     private void Start()
@@ -72,6 +74,7 @@ public class ImageTracker : MonoBehaviour
         }
     }
 
+
     void UpdateImage(ARTrackedImage trackedImage)
     {
         if (trackedImage == null)
@@ -80,29 +83,50 @@ public class ImageTracker : MonoBehaviour
         string imageName = trackedImage.referenceImage.name;
         TrackableId id = trackedImage.trackableId;
 
-        if (!prefabLookup.TryGetValue(imageName, out GameObject prefab))
+        GameObject prefab;
+
+        // Select the tree prefab based on growth stage.
+        if (imageName == "MoneyTree")
         {
-            Debug.LogError("No prefab found for: " + imageName);
-            return;
+            prefab = treeWatering.GetTreePrefab();
+        }
+        // Use the original prefab lookup for other images.
+        else
+        {
+            if (!prefabLookup.TryGetValue(imageName, out prefab))
+            {
+                Debug.LogError("No prefab found for: " + imageName);
+                return;
+            }
         }
 
-        // Create a separate instance for each physical image.
-        if (!spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
+        if (prefab == null)
+            return;
+
+        // Check whether this physical image already has a spawned object.
+        if (spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
+        {
+            // Replace the old tree if its growth stage has changed.
+            if (imageName == "MoneyTree" && spawnedPrefab.name != prefab.name)
+            {
+                Destroy(spawnedPrefab);
+                spawnedPrefab = null;
+                spawnedPrefabs.Remove(id);
+            }
+        }
+
+        // Create a new instance if one does not exist.
+        if (spawnedPrefab == null)
         {
             spawnedPrefab = Instantiate(prefab, trackedImage.transform);
 
             spawnedPrefab.name = prefab.name;
 
-            spawnedPrefab.transform.localPosition =
-                prefab.transform.localPosition;
+            spawnedPrefab.transform.localPosition = prefab.transform.localPosition;
+            spawnedPrefab.transform.localRotation = prefab.transform.localRotation;
+            spawnedPrefab.transform.localScale = prefab.transform.localScale;
 
-            spawnedPrefab.transform.localRotation =
-                prefab.transform.localRotation;
-
-            spawnedPrefab.transform.localScale =
-                prefab.transform.localScale;
-
-            spawnedPrefabs.Add(id, spawnedPrefab);
+            spawnedPrefabs[id] = spawnedPrefab;
 
             Debug.Log("Created prefab for: " + imageName);
         }
@@ -111,26 +135,28 @@ public class ImageTracker : MonoBehaviour
         {
             spawnedPrefab.SetActive(true);
 
-            Debug.Log("Enabling associated content: " + imageName);
+            // Find WateringSpawnPoint using its Tag.
+            if (spawnedPrefab.CompareTag("WateringSpawnPoint"))
+            {
+                if (treeWatering != null)
+                {
+                    treeWatering.WateringSpawnPoint = spawnedPrefab.transform;
+                }
+            }
 
             // Detect the tree using its Tag.
             if (spawnedPrefab.CompareTag("Tree"))
             {
                 if (treeWatering != null)
                 {
-                    // Assign the tree position
                     treeWatering.TreeTransform = spawnedPrefab.transform;
 
-                    // Find TreeAnchor inside the spawned tree
                     TreeAnchor anchor =
                         spawnedPrefab.GetComponentInChildren<TreeAnchor>();
 
                     if (anchor != null)
                     {
-                        // Connect TreeAnchor to TreeWatering
                         anchor.treeWatering = treeWatering;
-
-                        Debug.Log("TreeAnchor connected to TreeWatering!");
                     }
                     else
                     {
@@ -141,16 +167,27 @@ public class ImageTracker : MonoBehaviour
         }
         else
         {
-            spawnedPrefab.SetActive(true); //So it does not disapear when you look away
-            Debug.Log("looked away from: " + imageName);
+            spawnedPrefab.SetActive(false);
         }
     }
+
 
     private void OnDestroy()
     {
         if (trackedImageManager != null)
         {
             trackedImageManager.trackablesChanged.RemoveListener(OnImageChanged);
+        }
+    }
+
+    public void RefreshTreePrefabs()
+    {
+        foreach (ARTrackedImage trackedImage in trackedImageManager.trackables)
+        {
+            if (trackedImage.referenceImage.name == "MoneyTree")
+            {
+                UpdateImage(trackedImage);
+            }
         }
     }
 }

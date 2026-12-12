@@ -77,3 +77,13 @@ MonoBehaviour:
     m_SpecifySize: 1
     m_Name: SprayBottleDisplay
     m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 5329922655862373636
+      m_GuidHigh: 6630121078234578874
+    m_SerializedTextureGuid:
+      m_GuidLow: 8188692285981237510
+      m_GuidHigh: 18298393658754137737
+    m_Size: {x: 0.5, y: 0.6624549}
+    m_SpecifySize: 1
+    m_Name: WaterEquipmentSpawn
+    m_Texture: {fileID: 0}
