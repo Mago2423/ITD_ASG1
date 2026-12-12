@@ -50,6 +50,19 @@ public class TreeInspect : MonoBehaviour
     public bool GameOver;
     public bool Win;
     public int Score;
+    public int Coins;
+    public bool WateringCanBought;
+    public bool SprayBottleBought;
+    public bool taskDone;
+
+    //fertiliser info variables
+    public bool OverFertilised;
+    public bool UnderFertilised;
+    public int FertiliserAmount;
+    public string FertiliserEquippedItem;
+    public int FertiliseValue;
+    public int UnderFertilisedMultiplier;
+    public int SoilDeteriorationRate;
     
 
     public TreeHealth treeHealthScript;
@@ -59,6 +72,7 @@ public class TreeInspect : MonoBehaviour
     {
         //turn off tree inspect panel at start
         panel.SetActive(false);
+        ReadTree();
     }
     
     public void TogglePanel()
@@ -76,21 +90,27 @@ public class TreeInspect : MonoBehaviour
     {
         UpdateHiddenInfo(() =>
         {
-            UpdateTree(() =>
+            UpdateHydrationInfo(() =>
             {
-                Debug.Log("Both Firebase updates completed!");
+                UpdateSoilQualityInfo(() =>
+                {
+                    UpdateTree(() =>
+                    {
+                        Debug.Log("All Firebase updates completed!");
+                        Debug.Log("Update Data Ran");
 
-                Debug.Log("Update Data Ran");
-
-                onComplete?.Invoke();
+                        onComplete?.Invoke();
+                    });
+                });
             });
         });
     }
 
+
+
     [System.Serializable]
-    public class HiddenInfo
+    public class HydrationInfo
     {
-        public int GrowthStageNO;
         public int HydrationValue;
         public int DehydrationRate;
         public string EquippedItem;
@@ -98,9 +118,140 @@ public class TreeInspect : MonoBehaviour
         public bool UnderWatered;
         public int UnderWateredMultiplier;
         public int WateringAmount;
+    }
+
+    public void UpdateValueHydrationInfo(HydrationInfo hydrationInfo)
+    {
+        hydrationInfo.HydrationValue = HydrationValue;
+        hydrationInfo.DehydrationRate = DehydrationRate;
+        hydrationInfo.EquippedItem = EquippedItem;
+        hydrationInfo.OverWatered = OverWatered;
+        hydrationInfo.UnderWatered = UnderWatered;
+        hydrationInfo.UnderWateredMultiplier = UnderWateredMultiplier;
+        hydrationInfo.WateringAmount = WateringAmount;
+    }
+
+    public void UpdateHydrationInfo(Action onComplete)
+    {
+        //Change Growth Stage to number for calculation
+        treeHealthScript.CalculateGrowthStage();
+        var hydrationInfo = new HydrationInfo();
+        hydrationInfo.HydrationValue = HydrationValue;
+        hydrationInfo.DehydrationRate = DehydrationRate;
+        hydrationInfo.EquippedItem = EquippedItem;
+        hydrationInfo.OverWatered = OverWatered;
+        hydrationInfo.UnderWatered = UnderWatered;
+        hydrationInfo.UnderWateredMultiplier = UnderWateredMultiplier;
+        hydrationInfo.WateringAmount = WateringAmount;
+
+        var json = JsonUtility.ToJson(hydrationInfo);
+
+        FirebaseDatabase.DefaultInstance
+            .GetReference("hydrationInfo")
+            .SetRawJsonValueAsync(json)
+            .ContinueWithOnMainThread(task =>
+            {
+                if (task.IsFaulted)
+                {
+                    Debug.LogError(task.Exception);
+                    return;
+                }
+                if (task.IsCanceled)
+                {
+                    Debug.LogError("hydration Info update was cancelled!");
+                    return;
+                }
+                else
+                {
+                    UpdateValueHydrationInfo(hydrationInfo);
+                    Debug.Log("Soil Quality info updated successfully!");
+
+                    Debug.Log("Soil Quality Info Info Ran");
+
+                    onComplete?.Invoke();
+                }
+            });
+    }
+
+
+    [System.Serializable]
+    public class SoilQualityInfo
+    {
+        public bool OverFertilised;
+        public bool UnderFertilised;
+        public int FertiliserAmount;
+        public string FertiliserEquippedItem;
+        public int FertiliseValue;
+        public int UnderFertilisedMultiplier;
+        public int SoilDeteriorationRate;
+    }
+    
+
+    public void UpdateValueSoilQualityInfo(SoilQualityInfo soilQualityInfo)
+    {
+        OverFertilised = soilQualityInfo.OverFertilised;
+        UnderFertilised = soilQualityInfo.UnderFertilised;
+        FertiliserAmount = soilQualityInfo.FertiliserAmount;
+        FertiliserEquippedItem = soilQualityInfo.FertiliserEquippedItem;
+        FertiliseValue = soilQualityInfo.FertiliseValue;
+        UnderFertilisedMultiplier = soilQualityInfo.UnderFertilisedMultiplier;
+        SoilDeteriorationRate = soilQualityInfo.SoilDeteriorationRate;
+        Debug.Log("UpdateValueHiddenInfo Ran");
+    }
+
+    public void UpdateSoilQualityInfo(Action onComplete)
+    {
+        //Change Growth Stage to number for calculation
+        treeHealthScript.CalculateGrowthStage();
+
+        var soilQualityInfo = new SoilQualityInfo();
+        soilQualityInfo.OverFertilised = OverFertilised;
+        soilQualityInfo.UnderFertilised = UnderFertilised;
+        soilQualityInfo.FertiliserAmount = FertiliserAmount;
+        soilQualityInfo.FertiliserEquippedItem = FertiliserEquippedItem;
+        soilQualityInfo.FertiliseValue = FertiliseValue;
+        soilQualityInfo.UnderFertilisedMultiplier = UnderFertilisedMultiplier;
+        soilQualityInfo.SoilDeteriorationRate = SoilDeteriorationRate;
+        var json = JsonUtility.ToJson(soilQualityInfo);
+
+        FirebaseDatabase.DefaultInstance
+            .GetReference("SoilQualityInfo")
+            .SetRawJsonValueAsync(json)
+            .ContinueWithOnMainThread(task =>
+            {
+                if (task.IsFaulted)
+                {
+                    Debug.LogError(task.Exception);
+                    return;
+                }
+                if (task.IsCanceled)
+                {
+                    Debug.LogError("Soil Quality Info update was cancelled!");
+                    return;
+                }
+                else
+                {
+                    UpdateValueSoilQualityInfo(soilQualityInfo);
+                    Debug.Log("Soil Quality info updated successfully!");
+
+                    Debug.Log("Soil Quality Info Info Ran");
+
+                    onComplete?.Invoke();
+                }
+            });
+    }
+
+    [System.Serializable]
+    public class HiddenInfo
+    {
+        public int GrowthStageNO;
         public bool GameOver;
         public bool Win;
         public int Score;
+        public int Coins;
+        public bool WateringCanBought;
+        public bool SprayBottleBought;
+        public bool taskDone;
     }
 
     public void UpdateValueHiddenInfo(HiddenInfo hiddenInfo)
@@ -117,16 +268,13 @@ public class TreeInspect : MonoBehaviour
 
         var hiddenInfo = new HiddenInfo();
         hiddenInfo.GrowthStageNO = GrowthStageNO;
-        hiddenInfo.HydrationValue = HydrationValue;
-        hiddenInfo.DehydrationRate = DehydrationRate;
-        hiddenInfo.EquippedItem = EquippedItem;
-        hiddenInfo.OverWatered = OverWatered;
-        hiddenInfo.UnderWatered = UnderWatered;
-        hiddenInfo.UnderWateredMultiplier = UnderWateredMultiplier;
-        hiddenInfo.WateringAmount = WateringAmount;
         hiddenInfo.GameOver = GameOver;
         hiddenInfo.Win = Win;
         hiddenInfo.Score = Score;
+        hiddenInfo.Coins = Coins;
+        hiddenInfo.WateringCanBought = WateringCanBought;
+        hiddenInfo.SprayBottleBought = SprayBottleBought;
+        hiddenInfo.taskDone = taskDone;
         var json = JsonUtility.ToJson(hiddenInfo);
 
         FirebaseDatabase.DefaultInstance

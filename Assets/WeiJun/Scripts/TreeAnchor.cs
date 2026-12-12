@@ -5,6 +5,7 @@ using System.Collections;
 public class TreeAnchor : MonoBehaviour
 {
     public TreeWatering treeWatering;
+    public TreeHealth treeHealth;
 
     public GameObject WateringEffectPrefab;
 
@@ -27,6 +28,9 @@ public class TreeAnchor : MonoBehaviour
 
         // Water the tree
         treeWatering.WaterTree();
+
+        //PlaySpashSound
+        treeHealth.WaterSplashSound.Play();
 
         // Spawn watering particle effect
         GameObject currentWateringEffect = Instantiate(

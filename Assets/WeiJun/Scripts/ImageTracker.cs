@@ -7,6 +7,7 @@ using UnityEngine.XR.ARSubsystems;
 public class ImageTracker : MonoBehaviour
 {
     public TreeWatering treeWatering;
+    public TreeHealth treeHealth;
 
     [SerializeField]
     private ARTrackedImageManager trackedImageManager;
@@ -156,7 +157,8 @@ public class ImageTracker : MonoBehaviour
                     if (anchor != null)
                     {
                         anchor.treeWatering = treeWatering;
-                        Debug.Log("TreeAnchor connected to TreeWatering!");
+                        anchor.treeHealth = treeHealth;
+                        //Debug.Log("TreeAnchor connected to TreeWatering!");
                     }
                     else
                     {

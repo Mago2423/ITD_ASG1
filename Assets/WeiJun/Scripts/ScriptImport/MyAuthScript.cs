@@ -9,6 +9,7 @@ using Firebase;
 
 public class MyAuthScript : MonoBehaviour
 {
+    public AudioSource[] sounds;
    public TMP_InputField email;
    public TMP_InputField password;
    public TMP_Text errorMessage;

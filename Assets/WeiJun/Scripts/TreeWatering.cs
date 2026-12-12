@@ -3,10 +3,12 @@ using TMPro;
 using Firebase.Auth;
 using Firebase.Extensions;
 using Firebase.Database;
+using UnityEngine.UI;
 public class TreeWatering : MonoBehaviour
 {
     public TreeInspect treeInspect;
     public TreeHealth treeHealth;
+    public MainUI mainUI;
     public ImageTracker imageTracker;
     public GameObject OverWateredEffectPrefab;
     public GameObject UnderWateredEffectPrefab;
@@ -29,7 +31,29 @@ public class TreeWatering : MonoBehaviour
     public GameObject WitheredSproutPrefab;
     public GameObject WitheredSaplingPrefab;
     public GameObject WitheredJuvenilePrefab;
+    public Button WateringCanSpawnButton;
+    public Button SprayBottleSpawnButton;
 
+    public void Start()
+    {
+        if (treeInspect.WateringCanBought == false)
+        {
+            WateringCanSpawnButton.interactable = false;
+        }
+        else if (treeInspect.WateringCanBought == false)
+        {
+            WateringCanSpawnButton.interactable = true;
+        }
+        if (treeInspect.SprayBottleBought == false)
+        {
+            SprayBottleSpawnButton.interactable = false;
+        }
+        else if (treeInspect.SprayBottleBought == false)
+        {
+            SprayBottleSpawnButton.interactable = true;
+        }
+        
+    }
     public void WaterTree()
     {
         treeInspect.ReadTree(success =>
@@ -37,24 +61,30 @@ public class TreeWatering : MonoBehaviour
             if (!success)
                 return;
 
+            treeHealth.CalculateGrowthStage();
+
             // Update hydration
             treeInspect.HydrationValue += treeInspect.WateringAmount;
 
             // Check hydration condition
             UpdateHydration();
+            treeHealth.CalculateTreeCondition();
 
-            // Spawn particle effects at equipment position
+            // Spawn particle effects
             TreeParticleEffects();
 
-            // Update Firebase
+            // Save updated data to Firebase
             treeInspect.UpdateData(() =>
             {
                 Debug.Log("Tree watering data update completed!");
                 Debug.Log("Final hydration value: " + treeInspect.HydrationValue);
-                
             });
+
+            // Update claim button
+            mainUI.UpdateClaimButton();
         });
     }
+    
 
 
     public void SpawnWateringCan()
@@ -67,6 +97,7 @@ public class TreeWatering : MonoBehaviour
         treeInspect.WateringAmount = 50; // Set the watering amount for the watering can
         treeInspect.EquippedItem = "Watering Can";
 
+        treeHealth.ButtonPress2Sound.Play();
         CurrentWateringEquipment  = Instantiate(
             WateringCanPrefab,
             WateringSpawnPoint.position,
@@ -90,6 +121,7 @@ public class TreeWatering : MonoBehaviour
         treeInspect.WateringAmount = 10; // Set the watering amount for the Spay Bottle
         treeInspect.EquippedItem = "Spray Bottle";
 
+        treeHealth.ButtonPress2Sound.Play();
         CurrentWateringEquipment  = Instantiate(
             SprayBottlePrefab,
             WateringSpawnPoint.position,
@@ -112,7 +144,8 @@ public class TreeWatering : MonoBehaviour
         }
         treeInspect.WateringAmount = 20; // Set the watering amount for the small squeeze bottle
         treeInspect.EquippedItem = "Small Squeeze Bottle";
-
+        
+        treeHealth.ButtonPress2Sound.Play();
         CurrentWateringEquipment  = Instantiate(
             SmallSqueezeBottlePrefab,
             WateringSpawnPoint.position,
@@ -300,46 +333,46 @@ public class TreeWatering : MonoBehaviour
         switch (treeInspect.growthStage)
         {
             case "Seedling":
-                Debug.Log("Spawning Seedling Prefab");
+                //Debug.Log("Spawning Seedling Prefab");
                 return SeedlingPrefab;
 
             case "Sprout":
                 if (treeInspect.treeCondition == "Withering")
                 {
-                    Debug.Log("Spawning Withered Sprout Prefab");
+                    //Debug.Log("Spawning Withered Sprout Prefab");
                     return WitheredSproutPrefab;
                 }
                 else
                 {
-                    Debug.Log("Spawning Normal Sprout Prefab");
+                    //Debug.Log("Spawning Normal Sprout Prefab");
                     return NormalSproutPrefab;
                 }
 
             case "Sapling":
                 if (treeInspect.treeCondition == "Withering")
                 {
-                    Debug.Log("Spawning Withered Sapling Prefab");
+                    //Debug.Log("Spawning Withered Sapling Prefab");
                     return WitheredSaplingPrefab;
                 }
                 else
                 {
-                    Debug.Log("Spawning Normal Sapling Prefab");
+                    //Debug.Log("Spawning Normal Sapling Prefab");
                     return NormalSaplingPrefab;
                 }
 
             case "Juvenile":
                 if (treeInspect.treeCondition == "Withering")
                 {
-                    Debug.Log("Spawning Withered Juvenile Prefab");
+                    //Debug.Log("Spawning Withered Juvenile Prefab");
                     return WitheredJuvenilePrefab;
                 }
                 else
                 {
-                    Debug.Log("Spawning Normal Juvenile Prefab");
+                    //Debug.Log("Spawning Normal Juvenile Prefab");
                     return NormalJuvenilePrefab;
                 }
             default:
-                Debug.Log("Spawning Seedling Prefab");
+                //Debug.Log("Spawning Seedling Prefab");
                 return SeedlingPrefab;
         }
     }

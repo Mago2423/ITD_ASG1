@@ -5,9 +5,20 @@ using Firebase.Extensions;
 using Firebase.Database;
 using UnityEngine.SceneManagement;
 using System;
+using System.Threading.Tasks;
 
 public class TreeHealth : MonoBehaviour
 {
+    public AudioSource LoseSound;
+    public AudioSource EndOfDaySound;
+    public AudioSource WinSound;
+    public AudioSource WaterSplashSound;
+    public AudioSource ButtonPress1Sound;
+    public AudioSource pagesSound;
+    public AudioSource ButtonPress2Sound;
+    public AudioSource BuySound;
+
+    public AudioSource bgm;
 
     public TMP_Text EndDayTreeName;
     public TMP_Text EndDayTreeHealth;
@@ -17,16 +28,18 @@ public class TreeHealth : MonoBehaviour
     public TMP_Text EndDayLightExposure;
     public TMP_Text EndDayGameDay;
 
-    public TMP_Text GameOverTreeName;
-    public TMP_Text GameOverTreeHealth;
     public TMP_Text GameOverGameDay;
     public TMP_Text GameOverScore;
+
+    public TMP_Text WinGameDay;
+    public TMP_Text WinScore;
 
     public GameObject WinScreen;
     public GameObject GameoverScreen;
     public GameObject endOfDayPanel;
     public TreeInspect treeInspect;
     public TreeWatering treeWatering;
+    public TreeFertiliser treeFertiliser;
     public MainUI mainUI;
 
     public int totalScore;
@@ -37,12 +50,36 @@ public class TreeHealth : MonoBehaviour
         endOfDayPanel.SetActive(false);
         WinScreen.SetActive(false);
         GameoverScreen.SetActive(false);
+
+        treeInspect.ReadTree(success =>
+        {
+            if (!success)
+                return;
+
+            mainUI.UpdateClaimButton();
+
+            // Refresh the tree prefab based on saved growth stage.
+            treeInspect.imageTracker.RefreshTreePrefabs();
+
+            // Refresh particle effects based on saved hydration.
+            treeWatering.TreeParticleEffects();
+
+            Debug.Log("Plant prefab and particle effects refreshed!");
+
+            // Update Firebase
+            treeInspect.UpdateData(() =>
+            {
+                Debug.Log("Tree watering data update completed!");
+                Debug.Log("Final hydration value: " + treeInspect.HydrationValue);
+            });
+        });
     }
 
     
-    
+
     public void DaySkip()
     {
+        bgm.Pause();
         // Read latest Firebase data
         treeInspect.ReadTree(success =>
         {
@@ -61,10 +98,12 @@ public class TreeHealth : MonoBehaviour
 
             // Update health once
             UpdateTreeHealth();
+            TotalScoreCalculate();
 
             // Determine game outcome before saving
             if (treeInspect.treeHealth <= 0)
             {
+                LoseSound.Play();
                 treeInspect.GameOver = true;
                 treeInspect.Win = false;
                 TotalScoreCalculate();
@@ -72,26 +111,34 @@ public class TreeHealth : MonoBehaviour
             else if (treeInspect.growthStage == "Juvenile" &&
                     treeInspect.GameDay > 20)
             {
+                WinSound.Play();
                 treeInspect.Win = true;
                 treeInspect.GameOver = false;
             }
             else
             {
+                EndOfDaySound.Play();
                 treeInspect.Win = false;
                 treeInspect.GameOver = false;
             }
+
+            // Reset daily task BEFORE saving
+            treeInspect.taskDone = false;
 
             // Save hiddenInfo and tree data
             treeInspect.UpdateData(() =>
             {
                 if (treeInspect.GameOver)
                 {
+                    mainUI.ToggleNavBar();
                     UpdateGameOverPanel();
                     GameoverScreen.SetActive(true);
                     Debug.Log("Toggle GameoverPanel");
                 }
                 else if (treeInspect.Win)
                 {
+                    mainUI.ToggleNavBar();
+                    UpdateWinPanel();
                     WinScreen.SetActive(true);
                     Debug.Log("Toggle WinPanel");
                 }
@@ -101,6 +148,17 @@ public class TreeHealth : MonoBehaviour
                     UpdateEndDayPanel();
                     mainUI.ToggleNavBar();
                     Debug.Log("Toggle EndofDayPanel");
+                    
+                }
+
+
+                mainUI.TaskText.text = "Water the Tree until Hydrated (Not Done)";
+                mainUI.UpdateClaimButton();
+
+                // Show task bar if tree is Withering
+                if (treeInspect.treeCondition == "Withering")
+                {
+                    mainUI.TaskBar.SetActive(true);
                 }
 
                 Debug.Log("DaySkip Ran");
@@ -110,12 +168,18 @@ public class TreeHealth : MonoBehaviour
 
     public void CloseEndOfDayPanel()
     {
+        ButtonPress1Sound.Play();
         //this panel includes the days data
         endOfDayPanel.SetActive(!endOfDayPanel.activeSelf);
         // Apply dehydration AFTER showing the panel
         treeWatering.DehydrationDay();
+        treeFertiliser.SoilDeteriorationDay();
         TreeGrowthStageCalculate();
         mainUI.ToggleNavBar();
+        mainUI.ToggleTaskBar();
+
+        bgm.UnPause();
+
         // Save the dehydration changes
         // Save hidden info first
         treeInspect.UpdateHiddenInfo(() =>
@@ -133,6 +197,7 @@ public class TreeHealth : MonoBehaviour
 
     public void BackToMenu()
     {
+        ButtonPress1Sound.Play();
         //this panel includes the days data
         ResetTree();
         SceneManager.LoadScene("MenuScene");
@@ -274,10 +339,13 @@ public class TreeHealth : MonoBehaviour
 
     public void UpdateGameOverPanel()
     {
-        GameOverTreeName.text = "Tree: " + treeInspect.treeName;
-        GameOverTreeHealth.text = "Health: " + treeInspect.treeHealth;
         GameOverGameDay.text = "Day: " + treeInspect.GameDay;
         GameOverScore.text = "Score: " + treeInspect.Score;
+    }
+    public void UpdateWinPanel()
+    {
+        WinGameDay.text = "Day: " + treeInspect.GameDay;
+        WinScore.text = "Score: " + treeInspect.Score;
     }
     public void TotalScoreCalculate()
     {

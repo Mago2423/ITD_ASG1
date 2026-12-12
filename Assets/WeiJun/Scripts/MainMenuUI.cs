@@ -7,16 +7,20 @@ using UnityEngine.SceneManagement;
 
 public class MainMenuUI : MonoBehaviour
 {
+    public AudioSource[] sounds;
     public void StartGame()
     {
+        sounds[0].Play();
         SceneManager.LoadScene("GameScene");
     }
     public void SignIn()
     {
+        sounds[0].Play();
         SceneManager.LoadScene("SigninScene");
     }
     public void Website()
     {
+        sounds[0].Play();
         Application.OpenURL("https://dda-x-itd-asg1.web.app/infowebsite.html?demo");
     }
 }
