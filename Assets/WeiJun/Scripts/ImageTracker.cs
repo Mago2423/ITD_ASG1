@@ -145,6 +145,7 @@ public class ImageTracker : MonoBehaviour
         }
 
         // Create a new instance if one does not exist.
+
         if (spawnedPrefab == null)
         {
             spawnedPrefab = Instantiate(prefab, trackedImage.transform);
@@ -158,6 +159,25 @@ public class ImageTracker : MonoBehaviour
             spawnedPrefabs[id] = spawnedPrefab;
 
             Debug.Log("Created prefab for: " + imageName);
+
+            // Connect the World Space Canvas sliders.
+            TreeWorldSpaceUI worldUI =
+                spawnedPrefab.GetComponentInChildren<TreeWorldSpaceUI>(true);
+
+            if (worldUI != null)
+            {
+                if (treeFertiliser != null)
+                    treeFertiliser.ConnectSoilSlider(worldUI);
+
+                if (treeWatering != null)
+                    treeWatering.ConnectHydrationSlider(worldUI);
+
+                Debug.Log("World Space UI connected!");
+            }
+            else
+            {
+                Debug.LogError("TreeWorldSpaceUI not found in spawned prefab!");
+            }
         }
 
         if (trackedImage.trackingState == TrackingState.Tracking)

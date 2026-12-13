@@ -95,6 +95,7 @@ public class TreeHealth : MonoBehaviour
 
             // Update growth stage and condition
             TreeGrowthStageCalculate();
+            CalculateGrowthStage();
             CalculateTreeCondition();
 
             // Update health once
@@ -178,24 +179,17 @@ public class TreeHealth : MonoBehaviour
         treeWatering.DehydrationDay();
         treeFertiliser.SoilDeteriorationDay();
         TreeGrowthStageCalculate();
+        CalculateGrowthStage();
         endOfDayPanel.SetActive(false);
         mainUI.NavBar.SetActive(true);
         mainUI.ToggleTaskBar();
 
         bgm.UnPause();
 
-        // Save the dehydration changes
-        // Save hidden info first
-        treeInspect.UpdateHiddenInfo(() =>
+        treeInspect.UpdateData(() =>
         {
-            Debug.Log("Hidden info saved!");
-
-            // Save tree data after hidden info finishes
-            treeInspect.UpdateTree(() =>
-            {
-                Debug.Log("Tree data saved!");
-                Debug.Log("Dehydration successfully saved to Firebase.");
-            });
+            mainUI.UpdateClaimButton();
+            Debug.Log("End-of-day changes, including dehydration, saved to Firebase.");
         });
     }
 
@@ -279,22 +273,22 @@ public class TreeHealth : MonoBehaviour
 
     public void CalculateGrowthStage()
     {
-        if (treeInspect.growthStage == "Juvenile") 
-            {
-                treeInspect.GrowthStageNO = 4;
-            }
-            else if (treeInspect.growthStage == "Sapling") 
-            {
-                treeInspect.GrowthStageNO = 3;
-            }
-            else if (treeInspect.growthStage == "Sprout")
-            {
-                treeInspect.GrowthStageNO = 2;
-            }
-            else
-            {
-                treeInspect.GrowthStageNO = 1;
-            }
+        if (treeInspect.growthStage == "Juvenile")
+        {
+            treeInspect.GrowthStageNO = 4;
+        }
+        else if (treeInspect.growthStage == "Sapling")
+        {
+            treeInspect.GrowthStageNO = 3;
+        }
+        else if (treeInspect.growthStage == "Sprout")
+        {
+            treeInspect.GrowthStageNO = 2;
+        }
+        else
+        {
+            treeInspect.GrowthStageNO = 1;
+        }
     }
 
 

@@ -76,6 +76,7 @@ public class TreeInspect : MonoBehaviour
         {
             if (success)
             {
+                treeHealthScript.mainUI.RefreshEquipmentButtons();
                 Debug.Log("Existing player data loaded!");
             }
             else
@@ -86,6 +87,7 @@ public class TreeInspect : MonoBehaviour
 
                 UpdateData(() =>
                 {
+                    treeHealthScript.mainUI.RefreshEquipmentButtons();
                     Debug.Log("New player data created successfully!");
                 });
             }

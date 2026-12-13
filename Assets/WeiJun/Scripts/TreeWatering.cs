@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using Firebase.Auth;
@@ -10,6 +11,7 @@ public class TreeWatering : MonoBehaviour
     public TreeHealth treeHealth;
     public MainUI mainUI;
     public ImageTracker imageTracker;
+    public TreeFertiliser treeFertiliser;
     public GameObject OverWateredEffectPrefab;
     public GameObject UnderWateredEffectPrefab;
     private GameObject CurrentTreeParticleEffect;
@@ -33,6 +35,7 @@ public class TreeWatering : MonoBehaviour
     public GameObject WitheredJuvenilePrefab;
     public Button WateringCanSpawnButton;
     public Button SprayBottleSpawnButton;
+    private readonly List<TreeWorldSpaceUI> connectedWorldSpaceUIs = new List<TreeWorldSpaceUI>();
 
     [Header("Hydration Slider")]
     public Slider HydrationSlider;
@@ -43,6 +46,7 @@ public class TreeWatering : MonoBehaviour
     public Image GoodHydrationSection;
     public Image ExcellentHydrationSection;
     public Image OverWateredSection;
+
 
     private void SetSectionWidth(Image section, float start, float end)
     {
@@ -100,8 +104,20 @@ public class TreeWatering : MonoBehaviour
 
     public void Start()
     {
-        WateringCanSpawnButton.interactable = treeInspect.WateringCanBought;
-        SprayBottleSpawnButton.interactable = treeInspect.SprayBottleBought;
+        treeInspect.ReadTree(success =>
+        {
+            if (!success)
+            {
+                Debug.LogError("Failed to load tree data for hydration slider.");
+                return;
+            }
+
+            UpdateHydrationSlider();
+            treeFertiliser.UpdateSoilSlider();
+            mainUI.RefreshEquipmentButtons();
+
+            Debug.Log("Hydration slider updated at start!");
+        });
         
     }
     public void WaterTree()
@@ -440,4 +456,28 @@ public class TreeWatering : MonoBehaviour
                 return SeedlingPrefab;
         }
     }
+    public void ConnectHydrationSlider(TreeWorldSpaceUI worldUI)
+    {
+        HydrationSlider = worldUI.HydrationSlider;
+        HydrationValueText = worldUI.HydrationValueText;
+
+        UnderWateredSection = worldUI.UnderWateredSection;
+        GoodHydrationSection = worldUI.GoodHydrationSection;
+        ExcellentHydrationSection = worldUI.ExcellentHydrationSection;
+        OverWateredSection = worldUI.OverWateredSection;
+
+        // Connect watering buttons
+        WateringCanSpawnButton = worldUI.WateringCanSpawnButton;
+        SprayBottleSpawnButton = worldUI.SprayBottleSpawnButton;
+
+        // Update button interactability
+        WateringCanSpawnButton.interactable = treeInspect.WateringCanBought;
+        SprayBottleSpawnButton.interactable = treeInspect.SprayBottleBought;
+
+        UpdateHydrationSlider();
+
+        Debug.Log("Hydration slider and buttons connected!");
+    }
+
+
 }

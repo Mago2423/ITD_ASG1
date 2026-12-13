@@ -389,5 +389,20 @@ public class TreeFertiliser : MonoBehaviour
 
         Debug.Log("TreeParticleEffects Ran");
     }
+
+    public void ConnectSoilSlider(TreeWorldSpaceUI worldUI)
+    {
+        SoilSlider = worldUI.SoilSlider;
+        SoilValueText = worldUI.SoilValueText;
+
+        UnderFertilisedSection = worldUI.UnderFertilisedSection;
+        GoodSection = worldUI.GoodSection;
+        ExcellentSection = worldUI.ExcellentSection;
+        OverFertilisedSection = worldUI.OverFertilisedSection;
+
+        UpdateSoilSlider();
+
+        Debug.Log("Soil slider connected!");
+    }
 }
 

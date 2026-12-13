@@ -32,11 +32,18 @@ public class MainUI : MonoBehaviour
         Watering.SetActive(false);
         Fertiliser.SetActive(false);
         UpdateClaimButton();
+        RefreshEquipmentButtons();
+    }
+
+    public void RefreshEquipmentButtons()
+    {
+        BuyWateringCanButton.interactable = !treeInspect.WateringCanBought;
+        BuySprayBottleButton.interactable = !treeInspect.SprayBottleBought;
     }
 
     public void UpdateClaimButton()
     {
-        if (treeInspect.hydration != "Poor")
+        if (treeInspect.hydration == "Poor")
         {
             claimButton.interactable = false;
             TaskText.text = "Water the Tree until Hydrated (Not Done)";
@@ -113,8 +120,7 @@ public class MainUI : MonoBehaviour
             treeHealth.BuySound.Play();
             treeInspect.WateringCanBought = true;
 
-            BuyWateringCanButton.interactable = false;
-            treeWatering.WateringCanSpawnButton.interactable = true;
+            RefreshEquipmentButtons();
 
             treeInspect.UpdateData(() =>
             {
@@ -137,8 +143,7 @@ public class MainUI : MonoBehaviour
             treeHealth.BuySound.Play();
             treeInspect.SprayBottleBought = true;
 
-            BuySprayBottleButton.interactable = false;
-            treeWatering.SprayBottleSpawnButton.interactable = true;
+            RefreshEquipmentButtons();
 
             treeInspect.UpdateData(() =>
             {
