@@ -96,7 +96,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TreeAnchor
   treeWatering: {fileID: 0}
+  treeHealth: {fileID: 0}
+  treeFertiliser: {fileID: 0}
   WateringEffectPrefab: {fileID: 1722726733478836, guid: c1c88308ebb5d2541a282905b854ee4c, type: 3}
+  FertiliserEffectPrefab: {fileID: 1000012909287652, guid: abb9f519b142e304d9c45b56afa768bc, type: 3}
 --- !u!136 &5224830034571919617
 CapsuleCollider:
   m_ObjectHideFlags: 0

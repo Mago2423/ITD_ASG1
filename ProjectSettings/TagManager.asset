@@ -7,6 +7,8 @@ TagManager:
   - WateringEquipment
   - Tree
   - WateringSpawnPoint
+  - FertilisingSpawnPoint
+  - FertilisingEquipment
   layers:
   - Default
   - TransparentFX

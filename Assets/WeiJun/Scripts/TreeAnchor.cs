@@ -5,52 +5,77 @@ using System.Collections;
 public class TreeAnchor : MonoBehaviour
 {
     public TreeWatering treeWatering;
+    public TreeHealth treeHealth;
+    public TreeFertiliser treeFertiliser;
 
     public GameObject WateringEffectPrefab;
+    public GameObject FertiliserEffectPrefab;
 
 
     public void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("WateringEquipment") )
+
+        if (other.CompareTag("WateringEquipment"))
         {
-            Debug.Log("Watering equipment entered tree trigger!");
             StartCoroutine(WateringSequence(other));
+        }
+        else if (other.CompareTag("FertilisingEquipment"))
+        {
+            StartCoroutine(FertilisingSequence(other));
         }
     }
 
     IEnumerator WateringSequence(Collider other)
     {
 
-        // Get the equipment's actual position and rotation
         treeWatering.WateringEquipmentPosition = other.transform.position;
         treeWatering.WateringEquipmentRotation = other.transform.rotation;
 
-        // Water the tree
         treeWatering.WaterTree();
+        treeHealth.WaterSplashSound.Play();
 
-        // Spawn watering particle effect
-        GameObject currentWateringEffect = Instantiate(
+        GameObject effect = Instantiate(
             WateringEffectPrefab,
             treeWatering.WateringEquipmentPosition,
             treeWatering.WateringEquipmentRotation
         );
 
-        Destroy(currentWateringEffect, 1f);
+        Destroy(effect, 1f);
 
-        // Destroy the detected watering equipment
         GameObject equipmentToDestroy = other.transform.root.gameObject;
 
-        Debug.Log("Destroying equipment: " + equipmentToDestroy.name);
+        if (treeWatering.CurrentWateringEquipment == equipmentToDestroy)
+            treeWatering.CurrentWateringEquipment = null;
 
         Destroy(equipmentToDestroy, 1f);
 
-        // Clear the stored reference
-        if (treeWatering.CurrentWateringEquipment == equipmentToDestroy)
-        {
-            treeWatering.CurrentWateringEquipment = null;
-        }
+        yield return new WaitForSeconds(3f);
 
-        Debug.Log("Watering equipment detected!");
+    }
+
+    IEnumerator FertilisingSequence(Collider other)
+    {
+
+        treeFertiliser.FertiliserEquipmentPosition = other.transform.position;
+        treeFertiliser.FertiliserEquipmentRotation = other.transform.rotation;
+
+        treeFertiliser.FertiliseTree();
+        treeHealth.FertiliserSound.Play();
+
+        GameObject effect = Instantiate(
+            FertiliserEffectPrefab,
+            treeFertiliser.FertiliserEquipmentPosition,
+            treeFertiliser.FertiliserEquipmentRotation
+        );
+
+        Destroy(effect, 1f);
+
+        GameObject equipmentToDestroy = other.transform.root.gameObject;
+
+        if (treeFertiliser.CurrentFertiliserEquipment == equipmentToDestroy)
+            treeFertiliser.CurrentFertiliserEquipment = null;
+
+        Destroy(equipmentToDestroy, 1f);
 
         yield return new WaitForSeconds(3f);
 

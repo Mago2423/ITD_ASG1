@@ -87,3 +87,13 @@ MonoBehaviour:
     m_SpecifySize: 1
     m_Name: WaterEquipmentSpawn
     m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 5328845808021114346
+      m_GuidHigh: 9094904095644069255
+    m_SerializedTextureGuid:
+      m_GuidLow: 2428783358860910859
+      m_GuidHigh: 1302186490538537721
+    m_Size: {x: 0.5, y: 0.6714801}
+    m_SpecifySize: 1
+    m_Name: FertiliserEquipmentSpawnPoint
+    m_Texture: {fileID: 0}

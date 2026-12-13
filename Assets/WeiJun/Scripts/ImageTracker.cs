@@ -7,6 +7,8 @@ using UnityEngine.XR.ARSubsystems;
 public class ImageTracker : MonoBehaviour
 {
     public TreeWatering treeWatering;
+    public TreeHealth treeHealth;
+    public TreeFertiliser treeFertiliser;
 
     [SerializeField]
     private ARTrackedImageManager trackedImageManager;
@@ -68,7 +70,23 @@ public class ImageTracker : MonoBehaviour
 
             if (spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
             {
-                Destroy(spawnedPrefab);
+                if (spawnedPrefab != null)
+                {
+                    if (treeWatering != null &&
+                        treeWatering.TreeTransform == spawnedPrefab.transform)
+                    {
+                        treeWatering.TreeTransform = null;
+                    }
+
+                    if (treeFertiliser != null &&
+                        treeFertiliser.TreeTransform == spawnedPrefab.transform)
+                    {
+                        treeFertiliser.TreeTransform = null;
+                    }
+
+                    Destroy(spawnedPrefab);
+                }
+
                 spawnedPrefabs.Remove(id);
             }
         }
@@ -106,13 +124,24 @@ public class ImageTracker : MonoBehaviour
         // Check whether this physical image already has a spawned object.
         if (spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
         {
-            // Replace the old tree if its growth stage has changed.
             if (imageName == "MoneyTree" && spawnedPrefab.name != prefab.name)
             {
+                // Clear references to the old tree.
+                if (treeWatering != null)
+                    treeWatering.TreeTransform = null;
+
+                if (treeFertiliser != null)
+                    treeFertiliser.TreeTransform = null;
+
                 Destroy(spawnedPrefab);
+
                 spawnedPrefab = null;
                 spawnedPrefabs.Remove(id);
             }
+        }
+        else
+        {
+            spawnedPrefab = null;
         }
 
         // Create a new instance if one does not exist.
@@ -143,20 +172,31 @@ public class ImageTracker : MonoBehaviour
                     treeWatering.WateringSpawnPoint = spawnedPrefab.transform;
                 }
             }
+            if (spawnedPrefab.CompareTag("FertilisingSpawnPoint"))
+            {
+                if (treeFertiliser != null)
+                {
+                    treeFertiliser.FertiliserSpawnPoint = spawnedPrefab.transform;
+                }
+            }
 
             // Detect the tree using its Tag.
             if (spawnedPrefab.CompareTag("Tree"))
             {
-                if (treeWatering != null)
+                if (treeWatering != null && treeFertiliser != null)
                 {
                     treeWatering.TreeTransform = spawnedPrefab.transform;
+                    treeFertiliser.TreeTransform = spawnedPrefab.transform;
+
 
                     TreeAnchor anchor = spawnedPrefab.GetComponent<TreeAnchor>();
 
                     if (anchor != null)
                     {
                         anchor.treeWatering = treeWatering;
-                        Debug.Log("TreeAnchor connected to TreeWatering!");
+                        anchor.treeHealth = treeHealth;
+                        anchor.treeFertiliser = treeFertiliser;
+                        //Debug.Log("TreeAnchor connected to TreeWatering!");
                     }
                     else
                     {
