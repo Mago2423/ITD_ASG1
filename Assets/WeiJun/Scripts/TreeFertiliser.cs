@@ -80,41 +80,6 @@ public class TreeFertiliser : MonoBehaviour
 
     public void UpdateSoilSliderSections()
     {
-        float goodThreshold = 0;
-        float excellentThreshold = 0;
-        float overFertilisedThreshold = 0;
-
-        switch (treeInspect.GrowthStageNO)
-        {
-            case 1: // Seedling
-                goodThreshold = 30;
-                excellentThreshold = 50;
-                overFertilisedThreshold = 90;
-                break;
-
-            case 2: // Sprout
-                goodThreshold = 100;
-                excellentThreshold = 140;
-                overFertilisedThreshold = 220;
-                break;
-
-            case 3: // Sapling
-                goodThreshold = 250;
-                excellentThreshold = 350;
-                overFertilisedThreshold = 500;
-                break;
-
-            case 4: // Juvenile
-                goodThreshold = 400;
-                excellentThreshold = 550;
-                overFertilisedThreshold = 850;
-                break;
-
-            default:
-                return;
-        }
-
-        float total = overFertilisedThreshold * 1.2f;
 
         //cell size of the different conditions on the slider
         SetSectionWidth(UnderFertilisedSection, 0f, 0.25f);

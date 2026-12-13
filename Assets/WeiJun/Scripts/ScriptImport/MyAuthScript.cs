@@ -16,10 +16,25 @@ public class MyAuthScript : MonoBehaviour
     public TMP_Text errorMessage;
     public TMP_InputField playerName;
     public GameObject Menu;
+    private float typingTimer = 0f;
+    public float typingSoundDuration = 0.15f;
 
     public void Start()
     {
         FirebaseAuth.DefaultInstance.StateChanged += AuthStateChangeHandler;
+    }
+
+    private void Update()
+    {
+        if (typingTimer > 0)
+        {
+            typingTimer -= Time.deltaTime;
+
+            if (typingTimer <= 0)
+            {
+                sounds[3].Stop();
+            }
+        }
     }
 
     private void OnDestroy()
@@ -66,6 +81,7 @@ public class MyAuthScript : MonoBehaviour
     // REGISTER NEW PLAYER
     public void SignUp()
     {
+        sounds[0].Play();
         if (!CheckInputs())
             return;
 
@@ -149,6 +165,7 @@ public class MyAuthScript : MonoBehaviour
     // LOGIN EXISTING PLAYER
     public void LogIn()
     {
+        sounds[1].Play();
         if (!CheckInputs())
             return;
 
@@ -214,6 +231,7 @@ public class MyAuthScript : MonoBehaviour
     // FORGOT PASSWORD
     public void ForgotPassword()
     {
+        sounds[0].Play();
         errorMessage.text = "";
 
         if (email.text.Length == 0)
@@ -266,6 +284,7 @@ public class MyAuthScript : MonoBehaviour
     // SIGN OUT
     public void SignOut()
     {
+        sounds[0].Play();
         FirebaseAuth.DefaultInstance.SignOut();
         SceneManager.LoadScene("SampleScene");
     }
@@ -274,5 +293,21 @@ public class MyAuthScript : MonoBehaviour
     public void OnMenu()
     {
         Menu.SetActive(!Menu.activeSelf);
+    }
+    // Play sound when an input field is selected.
+    public void InputSelected()
+    {
+        sounds[2].Play();
+    }
+
+    // Play sound when the player types.
+    public void TypingSound(string text)
+    {
+        if (!sounds[3].isPlaying)
+        {
+            sounds[3].Play();
+        }
+
+        typingTimer = typingSoundDuration;
     }
 }
