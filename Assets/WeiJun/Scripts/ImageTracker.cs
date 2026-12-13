@@ -124,19 +124,31 @@ public class ImageTracker : MonoBehaviour
         // Check whether this physical image already has a spawned object.
         if (spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
         {
-            if (imageName == "MoneyTree" && spawnedPrefab.name != prefab.name)
+            // Only connect the UI when spawning the Money Tree.
+            if (imageName == "MoneyTree")
             {
-                // Clear references to the old tree.
-                if (treeWatering != null)
-                    treeWatering.TreeTransform = null;
+                TreeWorldSpaceUI worldUI =
+                    spawnedPrefab.GetComponentInChildren<TreeWorldSpaceUI>(true);
 
-                if (treeFertiliser != null)
-                    treeFertiliser.TreeTransform = null;
+                if (worldUI != null)
+                {
+                    if (treeFertiliser != null)
+                        treeFertiliser.ConnectSoilSlider(worldUI);
 
-                Destroy(spawnedPrefab);
+                    if (treeWatering != null)
+                    {
+                        treeWatering.ConnectHydrationSlider(worldUI);
+                        treeWatering.InitializeTreeUI();
+                    }
 
-                spawnedPrefab = null;
-                spawnedPrefabs.Remove(id);
+                    Debug.Log("World Space UI connected!");
+                }
+                else
+                {
+                    Debug.LogError(
+                        "TreeWorldSpaceUI not found in: " + spawnedPrefab.name
+                    );
+                }
             }
         }
         else

@@ -21,9 +21,4 @@ public class TreeWorldSpaceUI : MonoBehaviour
     public Image GoodHydrationSection;
     public Image ExcellentHydrationSection;
     public Image OverWateredSection;
-
-    [Header("Equipment Buttons")]
-    public Button WateringCanSpawnButton;
-    public Button SprayBottleSpawnButton;
-    
 }

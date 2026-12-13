@@ -3001,8 +3001,6 @@ MonoBehaviour:
   WitheredSproutPrefab: {fileID: 3849755174567930940, guid: 2f938f2e36a8ff6408f97411fd68d80a, type: 3}
   WitheredSaplingPrefab: {fileID: 5930071429112201297, guid: a7a4e8ed38e75444fa077a8bb7a3c117, type: 3}
   WitheredJuvenilePrefab: {fileID: 8200854054733096215, guid: 3c67241080d82da4da6d56e77edeecfd, type: 3}
-  WateringCanSpawnButton: {fileID: 0}
-  SprayBottleSpawnButton: {fileID: 0}
   HydrationSlider: {fileID: 4894144301186757717}
   HydrationValueText: {fileID: 5911016529509512156}
   UnderWateredSection: {fileID: 5145895398951067159}
@@ -3077,8 +3075,6 @@ MonoBehaviour:
   GoodHydrationSection: {fileID: 2224866376297204739}
   ExcellentHydrationSection: {fileID: 2072874150165342405}
   OverWateredSection: {fileID: 88692677159107627}
-  WateringCanSpawnButton: {fileID: 0}
-  SprayBottleSpawnButton: {fileID: 0}
 --- !u!1 &6553010448839409623
 GameObject:
   m_ObjectHideFlags: 0

@@ -140,6 +140,10 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4528934324226819953, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
+      propertyPath: m_PresetInfoIsWorld
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5112091490604293788, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0

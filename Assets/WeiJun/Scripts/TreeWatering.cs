@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using Firebase.Auth;
@@ -33,10 +32,6 @@ public class TreeWatering : MonoBehaviour
     public GameObject WitheredSproutPrefab;
     public GameObject WitheredSaplingPrefab;
     public GameObject WitheredJuvenilePrefab;
-    public Button WateringCanSpawnButton;
-    public Button SprayBottleSpawnButton;
-    private readonly List<TreeWorldSpaceUI> connectedWorldSpaceUIs = new List<TreeWorldSpaceUI>();
-
     [Header("Hydration Slider")]
     public Slider HydrationSlider;
     public TMP_Text HydrationValueText;
@@ -466,17 +461,43 @@ public class TreeWatering : MonoBehaviour
         ExcellentHydrationSection = worldUI.ExcellentHydrationSection;
         OverWateredSection = worldUI.OverWateredSection;
 
-        // Connect watering buttons
-        WateringCanSpawnButton = worldUI.WateringCanSpawnButton;
-        SprayBottleSpawnButton = worldUI.SprayBottleSpawnButton;
-
-        // Update button interactability
-        WateringCanSpawnButton.interactable = treeInspect.WateringCanBought;
-        SprayBottleSpawnButton.interactable = treeInspect.SprayBottleBought;
-
         UpdateHydrationSlider();
 
-        Debug.Log("Hydration slider and buttons connected!");
+        Debug.Log("Hydration slider connected!");
+    }
+
+    public void InitializeTreeUI()
+    {
+        if (treeInspect == null)
+        {
+            Debug.LogError("TreeInspect is not assigned!");
+            return;
+        }
+
+        treeInspect.ReadTree(success =>
+        {
+            if (!success)
+            {
+                Debug.LogError("Failed to load tree data!");
+                return;
+            }
+
+            // Update hydration slider
+            if (HydrationSlider != null)
+                UpdateHydrationSlider();
+            else
+                Debug.LogError("Hydration Slider is not connected!");
+
+            // Update soil slider
+            if (treeFertiliser != null)
+                treeFertiliser.UpdateSoilSlider();
+
+            // Refresh equipment buttons
+            if (mainUI != null)
+                mainUI.RefreshEquipmentButtons();
+
+            Debug.Log("Tree UI initialized successfully!");
+        });
     }
 
 

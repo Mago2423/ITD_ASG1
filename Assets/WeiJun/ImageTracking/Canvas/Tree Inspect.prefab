@@ -1552,7 +1552,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 1
+  m_PresetInfoIsWorld: 0
 --- !u!114 &8390096968739987829
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1609,7 +1609,29 @@ MonoBehaviour:
   timeUntilNextStage: 
   GameDay: 0
   GrowthStageNO: 0
+  HydrationValue: 0
+  DehydrationRate: 0
+  EquippedItem: 
+  OverWatered: 0
+  UnderWatered: 0
+  UnderWateredMultiplier: 0
+  WateringAmount: 0
+  GameOver: 0
+  Win: 0
+  Score: 0
+  Coins: 0
+  WateringCanBought: 0
+  SprayBottleBought: 0
+  taskDone: 0
+  OverFertilised: 0
+  UnderFertilised: 0
+  FertiliserAmount: 0
+  FertiliserEquippedItem: 
+  FertiliseValue: 0
+  UnderFertilisedMultiplier: 0
+  SoilDeteriorationRate: 0
   treeHealthScript: {fileID: 0}
+  imageTracker: {fileID: 0}
 --- !u!1 &7387908979174986154
 GameObject:
   m_ObjectHideFlags: 0

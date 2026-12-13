@@ -21,6 +21,8 @@ public class MainUI : MonoBehaviour
     public Button claimButton;
     public Button BuyWateringCanButton;
     public Button BuySprayBottleButton;
+    public Button WateringCanSpawnButton;
+    public Button SprayBottleSpawnButton;
     public TMP_Text ErrorMessageShop;
 
 
@@ -39,6 +41,20 @@ public class MainUI : MonoBehaviour
     {
         BuyWateringCanButton.interactable = !treeInspect.WateringCanBought;
         BuySprayBottleButton.interactable = !treeInspect.SprayBottleBought;
+        WateringCanSpawnButton.interactable = treeInspect.WateringCanBought;
+        SprayBottleSpawnButton.interactable = treeInspect.SprayBottleBought;
+    }
+
+    public void SpawnWateringCan()
+    {
+        if (treeInspect.WateringCanBought)
+            treeWatering.SpawnWateringCan();
+    }
+
+    public void SpawnSprayBottle()
+    {
+        if (treeInspect.SprayBottleBought)
+            treeWatering.SpawnSprayBottle();
     }
 
     public void UpdateClaimButton()

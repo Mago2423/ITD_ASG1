@@ -2535,6 +2535,8 @@ MonoBehaviour:
   claimButton: {fileID: 1875381196}
   BuyWateringCanButton: {fileID: 2078246452}
   BuySprayBottleButton: {fileID: 71508429}
+  WateringCanSpawnButton: {fileID: 1343076717}
+  SprayBottleSpawnButton: {fileID: 747533557}
   ErrorMessageShop: {fileID: 732636239}
 --- !u!114 &153674089
 MonoBehaviour:
@@ -8798,8 +8800,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 8474173347481172685}
-        m_TargetAssemblyTypeName: TreeWatering, Assembly-CSharp
+      - m_Target: {fileID: 153674088}
+        m_TargetAssemblyTypeName: MainUI, Assembly-CSharp
         m_MethodName: SpawnSprayBottle
         m_Mode: 1
         m_Arguments:
@@ -8931,8 +8933,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 8474173347481172685}
-        m_TargetAssemblyTypeName: TreeWatering, Assembly-CSharp
+      - m_Target: {fileID: 153674088}
+        m_TargetAssemblyTypeName: MainUI, Assembly-CSharp
         m_MethodName: SpawnSprayBottle
         m_Mode: 1
         m_Arguments:
@@ -12422,8 +12424,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 8474173347481172685}
-        m_TargetAssemblyTypeName: TreeWatering, Assembly-CSharp
+      - m_Target: {fileID: 153674088}
+        m_TargetAssemblyTypeName: MainUI, Assembly-CSharp
         m_MethodName: SpawnWateringCan
         m_Mode: 1
         m_Arguments:
@@ -17411,8 +17413,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 8474173347481172685}
-        m_TargetAssemblyTypeName: TreeWatering, Assembly-CSharp
+      - m_Target: {fileID: 153674088}
+        m_TargetAssemblyTypeName: MainUI, Assembly-CSharp
         m_MethodName: SpawnWateringCan
         m_Mode: 1
         m_Arguments:
@@ -28579,14 +28581,6 @@ PrefabInstance:
       propertyPath: m_sharedMaterial
       value: 
       objectReference: {fileID: 1260715531048141648, guid: 9a14a8a1184c5f14fbce3338ea4d7a35, type: 2}
-    - target: {fileID: 1041481270537532825, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
-      propertyPath: SprayBottleSpawnButton
-      value: 
-      objectReference: {fileID: 747533557}
-    - target: {fileID: 1041481270537532825, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
-      propertyPath: WateringCanSpawnButton
-      value: 
-      objectReference: {fileID: 1343076717}
     - target: {fileID: 1902733494145534475, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
       propertyPath: m_fontAsset
       value: 
@@ -28643,14 +28637,6 @@ PrefabInstance:
       propertyPath: imageTracker
       value: 
       objectReference: {fileID: 331264289}
-    - target: {fileID: 3562269914769626702, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
-      propertyPath: SprayBottleSpawnButton
-      value: 
-      objectReference: {fileID: 747533557}
-    - target: {fileID: 3562269914769626702, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
-      propertyPath: WateringCanSpawnButton
-      value: 
-      objectReference: {fileID: 1343076717}
     - target: {fileID: 3824599936576840425, guid: 631f7f407dbddb6468182e2adf44d550, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -28992,6 +28978,10 @@ PrefabInstance:
       propertyPath: m_Camera
       value: 
       objectReference: {fileID: 1001932683}
+    - target: {fileID: 170603931966733328, guid: ab9d6eae688e9d14da5bc2f23671ef63, type: 3}
+      propertyPath: m_PresetInfoIsWorld
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6755146554281815700, guid: ab9d6eae688e9d14da5bc2f23671ef63, type: 3}
       propertyPath: m_Name
       value: Tree Inspect
