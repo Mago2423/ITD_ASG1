@@ -1,0 +1,141 @@
+{
+  "users": {
+    "sample_user_1": {
+      "username": "Alice_Oak",
+      "usernameLower": "alice_oak",
+      "createdAt": 1796115600000,
+      "bestScore": 92,
+      "runsCompleted": 1
+    },
+    "sample_user_2": {
+      "username": "Ben_Pine",
+      "usernameLower": "ben_pine",
+      "createdAt": 1796297400000,
+      "bestScore": 75,
+      "runsCompleted": 1
+    },
+    "sample_user_3": {
+      "username": "Cara_Willow",
+      "usernameLower": "cara_willow",
+      "createdAt": 1796804100000,
+      "bestScore": 0,
+      "runsCompleted": 0
+    }
+  },
+  "saves": {
+    "sample_user_1": {
+      "run_a1": {
+        "saveName": "Run 1",
+        "status": "completed",
+        "day": 5,
+        "tree": {
+          "name": "Old Oak",
+          "health": 92,
+          "condition": "Good",
+          "wateredToday": true,
+          "soilQuality": "Good",
+          "lightExposure": "Good"
+        },
+        "dayComplete": {
+          "day": 5,
+          "name": "Old Oak",
+          "health": 92,
+          "condition": "Good",
+          "wateredToday": true,
+          "soilQuality": "Good",
+          "lightExposure": "Good"
+        },
+        "finalScore": 92,
+        "createdAt": 1796116200000,
+        "completedAt": 1796207400000,
+        "updatedAt": 1796207400000
+      },
+      "run_a2": {
+        "saveName": "Run 2",
+        "status": "in_progress",
+        "day": 3,
+        "tree": {
+          "name": "Young Birch",
+          "health": 78,
+          "condition": "Fair",
+          "wateredToday": false,
+          "soilQuality": "Good",
+          "lightExposure": "Fair"
+        },
+        "dayComplete": {
+          "day": 2,
+          "name": "Young Birch",
+          "health": 85,
+          "condition": "Good",
+          "wateredToday": true,
+          "soilQuality": "Good",
+          "lightExposure": "Good"
+        },
+        "createdAt": 1796479200000,
+        "updatedAt": 1796748300000
+      }
+    },
+    "sample_user_2": {
+      "run_b1": {
+        "saveName": "Run 1",
+        "status": "completed",
+        "day": 5,
+        "tree": {
+          "name": "Pine Pete",
+          "health": 75,
+          "condition": "Fair",
+          "wateredToday": true,
+          "soilQuality": "Fair",
+          "lightExposure": "Good"
+        },
+        "dayComplete": {
+          "day": 5,
+          "name": "Pine Pete",
+          "health": 75,
+          "condition": "Fair",
+          "wateredToday": true,
+          "soilQuality": "Fair",
+          "lightExposure": "Good"
+        },
+        "finalScore": 75,
+        "createdAt": 1796298000000,
+        "completedAt": 1796386200000,
+        "updatedAt": 1796386200000
+      }
+    },
+    "sample_user_3": {
+      "run_c1": {
+        "saveName": "Run 1",
+        "status": "in_progress",
+        "day": 1,
+        "tree": {
+          "name": "Willow",
+          "health": 100,
+          "condition": "Good",
+          "wateredToday": false,
+          "soilQuality": "Good",
+          "lightExposure": "Good"
+        },
+        "createdAt": 1796804400000,
+        "updatedAt": 1796804400000
+      }
+    }
+  },
+  "usernames": {
+    "alice_oak": "sample_user_1",
+    "ben_pine": "sample_user_2",
+    "cara_willow": "sample_user_3"
+  },
+  "leaderboard": {
+    "sample_user_1": {
+      "username": "Alice_Oak",
+      "bestScore": 92,
+      "updatedAt": 1796207400000
+    },
+    "sample_user_2": {
+      "username": "Ben_Pine",
+      "bestScore": 75,
+      "updatedAt": 1796386200000
+    }
+  }
+}

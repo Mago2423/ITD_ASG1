@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sapling — Tree Records</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <style>
 :root { --bg:#0b1a0b; --card:rgba(22,48,22,.75); --line:rgba(74,222,128,.14); --accent:#f0a030; --green:#4ade80;
   --text:#e2f0e0; --muted:#8faa8f; --display:Georgia,'Times New Roman',serif; --body:system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -64,18 +64,20 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1100px;marg
 
 <script>
 /* =====================================================================
-   FIRESTORE DATA MODEL (written by the Unity game, read-only here)
-   users/{uid}                 username, usernameLower, createdAt, bestScore, runsCompleted
-   users/{uid}/saves/{saveId}  saveName, status ("in_progress" | "completed"), day,
-                               tree {name, health, condition, wateredToday, soilQuality, lightExposure},
-                               dayComplete {day + same tree fields}   <- last "Day's Complete!" screen
-                               finalScore, completedAt, createdAt, updatedAt
-   leaderboard/{uid}           username, bestScore, updatedAt
+   REALTIME DATABASE MODEL (written by the Unity game, read-only here)
+   users/{uid}               username, usernameLower, createdAt, bestScore, runsCompleted
+   saves/{uid}/{saveId}      saveName, status ("in_progress" | "completed"), day,
+                             tree {name, health, condition, wateredToday, soilQuality, lightExposure},
+                             dayComplete {day + same tree fields}   <- last "Day's Complete!" screen
+                             finalScore, createdAt, updatedAt, completedAt
+   usernames/{usernameLower} = uid     (website lookup, and keeps usernames unique)
+   leaderboard/{uid}         username, bestScore, updatedAt
    Open as  infowebsite.html?user=USERNAME   (or ?demo for sample data)
    ===================================================================== */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAZ2_VxTslBu3G914Cgia24Bb4KAByGZ-o", authDomain: "dda-x-itd-asg1.firebaseapp.com",
-  projectId: "dda-x-itd-asg1", storageBucket: "dda-x-itd-asg1.firebasestorage.app",
+  projectId: "dda-x-itd-asg1",
+  databaseURL: "https://dda-x-itd-asg1-default-rtdb.asia-southeast1.firebasedatabase.app", storageBucket: "dda-x-itd-asg1.firebasestorage.app",
   messagingSenderId: "546989468790", appId: "1:546989468790:web:14f1b308dcca2e51594357"
 };
 const PLACEHOLDERS = [['GreenThumb',96],['ForestKing',91],['OakWhisperer',84],['PineApprentice',77],['WillowWitch',69],['BirchBard',58],['MossWalker',45]]
@@ -88,6 +90,8 @@ const WANTED = (params.get('user') || '').trim();
 let profile = null, saves = [], selected = null, realBoard = [], lastRank = null, subscribedTo = null;
 const $ = id => document.getElementById(id);
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
+const MAX_SCORE = 100;
+const cap = v => Math.min(MAX_SCORE, Math.max(0, num(v)));   // scores never show above 100
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ms = t => !t ? 0 : typeof t === 'number' ? t : (t.toMillis ? t.toMillis() : 0);
 function ago(t) { if (!t) return 'never'; const d = Math.max(0, (Date.now() - t) / 1000);
@@ -116,25 +120,25 @@ function renderPlayer() {
   }
   const last = saves.length ? Math.max(...saves.map(s => ms(s.updatedAt))) : 0;
   $('player').innerHTML = `<div class="name">${esc(profile.username)}</div><div class="sub">Joined ${profile.createdAt ? new Date(ms(profile.createdAt)).toLocaleDateString() : '—'}</div>
-    <div class="facts"><span class="pill">Best score ${num(profile.bestScore)}</span><span class="pill">${num(profile.runsCompleted)} runs completed</span>
+    <div class="facts"><span class="pill">Best score ${cap(profile.bestScore)}</span><span class="pill">${num(profile.runsCompleted)} runs completed</span>
     <span class="pill">${saves.length} saves</span><span class="pill">Last saved ${ago(last)}</span></div>`;
 }
 function renderSaves() {
   $('saves').innerHTML = saves.length ? saves.map(s => `<button class="save ${s.id === selected ? 'on' : ''}" data-id="${esc(s.id)}">${esc(s.saveName || 'Run')}
-    <small>Day ${num(s.day)} · ${s.status === 'completed' ? 'Completed, score ' + num(s.finalScore) : 'In progress'}</small></button>`).join('')
+    <small>Day ${num(s.day)} · ${s.status === 'completed' ? 'Completed, score ' + cap(s.finalScore) : 'In progress'}</small></button>`).join('')
     : '<span class="notice">No saves yet.</span>';
 }
 function renderCards() {
   const s = saves.find(x => x.id === selected);
   if (!s) { $('cards').innerHTML = '<span class="hint">Pick a save to see its tree.</span>'; return; }
   const day = s.dayComplete ? card(`Day ${num(s.dayComplete.day)} Complete!`, s.dayComplete) : card(`Day ${num(s.day)} in progress`, s.tree);
-  const fin = s.status === 'completed' ? card('Congratulations!', s.tree, num(s.finalScore))
+  const fin = s.status === 'completed' ? card('Congratulations!', s.tree, cap(s.finalScore))
     : '<span class="hint">This run is still going. The final score appears here when the run is finished.</span>';
   $('cards').innerHTML = day + fin;
 }
 function renderBoard() {
   const rows = PLACEHOLDERS.map(p => ({ ...p, me: false }));
-  realBoard.forEach(r => rows.push({ id: r.id, name: r.username, score: num(r.bestScore), me: !!profile && r.id === profile.id, real: true }));
+  realBoard.forEach(r => rows.push({ id: r.id, name: r.username, score: cap(r.bestScore), me: !!profile && r.id === profile.id, real: true }));
   rows.sort((a, b) => b.score - a.score || (b.real ? 1 : 0) - (a.real ? 1 : 0));
   const myIdx = rows.findIndex(r => r.me);
   let shown = rows.slice(0, LB_SIZE).map((r, i) => ({ r, rank: i + 1 }));
@@ -160,27 +164,32 @@ function startDemo() {
   saves = [{ id: 'a', saveName: 'Run 2', status: 'in_progress', day: 3, tree: t, dayComplete: { ...t, day: 2, health: 82 }, updatedAt: Date.now() - 6e4 },
            { id: 'b', saveName: 'Run 1', status: 'completed', day: 5, tree: t, dayComplete: { ...t, day: 5 }, finalScore: 100, updatedAt: Date.now() - 864e5 }];
   selected = 'a'; realBoard = [{ id: 'demo', username: 'DemoPlayer', bestScore: 60 }]; renderAll();
-  setInterval(() => { realBoard[0].bestScore += 8; renderAll(); }, 3500);
+  setInterval(() => { realBoard[0].bestScore = Math.min(MAX_SCORE, realBoard[0].bestScore + 8); renderAll(); }, 3500);
 }
 function startLive() {
   firebase.initializeApp(FIREBASE_CONFIG);
-  const db = firebase.firestore(); db.settings({ experimentalForceLongPolling: true });
-  const fail = e => { console.warn(e); status(e.code === 'permission-denied' ? 'No permission (check rules)' : 'Connection error', 'bad'); };
-  db.collection('leaderboard').orderBy('bestScore', 'desc').limit(LB_SIZE + 2)
-    .onSnapshot(q => { realBoard = q.docs.map(d => ({ id: d.id, ...d.data() })); renderBoard(); }, fail);
+  const db = firebase.database();
+  const fail = e => { console.warn(e); status(/permission/i.test((e.code || '') + e.message) ? 'No permission (check rules)' : 'Connection error', 'bad'); };
+  const list = snap => { const out = []; snap.forEach(c => { out.push({ id: c.key, ...c.val() }); }); return out; };
+  db.ref('leaderboard').orderByChild('bestScore').limitToLast(LB_SIZE + 2)
+    .on('value', s => { realBoard = list(s); renderBoard(); }, fail);
   renderAll();
   if (!WANTED) { status('Ready', 'live'); return; }
-  db.collection('users').where('usernameLower', '==', WANTED.toLowerCase()).limit(1).onSnapshot(q => {
-    if (q.empty) { profile = null; saves = []; status('Player not found', 'warn'); return renderAll(); }
-    const d = q.docs[0]; profile = { id: d.id, ...d.data() }; status('Live from game', 'live'); renderPlayer(); renderBoard();
-    if (subscribedTo !== d.id) {
-      subscribedTo = d.id;
-      d.ref.collection('saves').orderBy('updatedAt', 'desc').onSnapshot(s => {
-        saves = s.docs.map(x => ({ id: x.id, ...x.data() }));
-        if (!saves.some(x => x.id === selected)) selected = saves.length ? saves[0].id : null;
-        renderAll();
-      }, fail);
-    }
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(WANTED)) { status('Player not found', 'warn'); return; }
+  db.ref('usernames/' + WANTED.toLowerCase()).on('value', un => {
+    const uid = un.val();
+    if (!uid) { profile = null; saves = []; status('Player not found', 'warn'); return renderAll(); }
+    if (subscribedTo === uid) return;
+    subscribedTo = uid;
+    db.ref('users/' + uid).on('value', u => {
+      profile = u.exists() ? { id: uid, ...u.val() } : null;
+      status(profile ? 'Live from game' : 'Player not found', profile ? 'live' : 'warn'); renderAll();
+    }, fail);
+    db.ref('saves/' + uid).orderByChild('updatedAt').on('value', sv => {
+      saves = list(sv).reverse();
+      if (!saves.some(x => x.id === selected)) selected = saves.length ? saves[0].id : null;
+      renderAll();
+    }, fail);
   }, fail);
 }
 renderAll();
