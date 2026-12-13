@@ -45,6 +45,9 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1100px;marg
 .lb a{color:inherit} .lb li.gap{display:block;text-align:center;color:var(--muted);padding:0;border:0}
 .move{font-size:.7rem;margin-left:6px;font-weight:700} .move.up{color:var(--green)} .move.down{color:#fca5a5}
 .notice{color:var(--muted);line-height:1.6;font-size:.92rem}
+.care{list-style:none}
+.care li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88rem}
+.care li span{color:var(--muted)} .care li b{font-weight:600;text-align:right}
 .hidden{display:none!important}
 #login{min-height:100vh;display:grid;place-items:center;padding:20px}
 .login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px}
@@ -63,7 +66,7 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1100px;marg
 <section id="login" class="hidden" aria-label="Log in">
   <div class="login-card">
     <div class="brand">Sapling</div>
-    <p class="tag">Log in with the email and password you use in the game to see your game records.</p>
+    <p class="tag">Log in with the email and password you use in the game to see your tree records.</p>
     <form id="loginForm" novalidate>
       <label>Email<input id="email" type="email" autocomplete="email"></label>
       <label>Password<input id="password" type="password" autocomplete="current-password"></label>
@@ -81,25 +84,23 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1100px;marg
 <main>
   <div class="stack">
     <section class="panel" id="player" aria-label="Player"></section>
-    <section class="panel" aria-label="Saves"><h2>Saves</h2><div class="saves" id="saves"></div></section>
     <section class="panel" aria-label="Tree status"><h2>Tree status</h2><div class="cards" id="cards"></div></section>
   </div>
-  <aside class="panel" aria-label="Leaderboard"><h2>Leaderboard</h2><ol class="lb" id="lb"></ol></aside>
+  <aside class="panel" aria-label="Care details"><h2>Care details</h2><ul class="care" id="care"></ul></aside>
 </main>
 </div>
 
 <script>
 /* =====================================================================
    REALTIME DATABASE MODEL (written by the Unity game, read-only here)
-   users/{uid}               username, usernameLower, createdAt, bestScore, runsCompleted
-   saves/{uid}/{saveId}      saveName, status ("in_progress" | "completed"), day,
-                             tree {name, health, condition, wateredToday, soilQuality, lightExposure},
-                             dayComplete {day + same tree fields}   <- last "Day's Complete!" screen
-                             finalScore, createdAt, updatedAt, completedAt
-   usernames/{usernameLower} = uid     (website lookup, and keeps usernames unique)
-   leaderboard/{uid}         username, bestScore, updatedAt
-   Website login = Firebase Auth (same email/password as the game). It reads users/{uid}, saves/{uid} and leaderboard.
-   Open as  infowebsite.html?demo  for sample data without logging in.
+   players/{uid}  playerName
+                  tree {treeName, treeHealth, treeCondition, hydration, soilQuality, lightExposure,
+                        growthStage, GameDay, timeUntilNextStage, timeSinceLastWatering,
+                        recommendedFertiliser, waterFrequency, information}
+                  hiddenInfo {Score, Coins, GrowthStageNO, Win, GameOver, taskDone, WateringCanBought, SprayBottleBought}
+                  hydrationInfo {HydrationValue, OverWatered, UnderWatered, EquippedItem, ...}
+                  SoilQualityInfo {FertiliseValue, OverFertilised, UnderFertilised, ...}
+   Login = Firebase Auth (same email/password as the game). Open ?demo for sample data without logging in.
    ===================================================================== */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAZ2_VxTslBu3G914Cgia24Bb4KAByGZ-o", authDomain: "dda-x-itd-asg1.firebaseapp.com",
@@ -107,90 +108,57 @@ const FIREBASE_CONFIG = {
   databaseURL: "https://dda-x-itd-asg1-default-rtdb.asia-southeast1.firebasedatabase.app", storageBucket: "dda-x-itd-asg1.firebasestorage.app",
   messagingSenderId: "546989468790", appId: "1:546989468790:web:14f1b308dcca2e51594357"
 };
-const PLACEHOLDERS = [['GreenThumb',96],['ForestKing',91],['OakWhisperer',84],['PineApprentice',77],['WillowWitch',69],['BirchBard',58],['MossWalker',45]]
-  .map(([name, score], i) => ({ id: 'ph' + i, name, score }));
-const LB_SIZE = 8;
-
-const params = new URLSearchParams(location.search);
-const DEMO = params.has('demo');
-let profile = null, saves = [], selected = null, realBoard = [], lastRank = null, subscribedTo = null;
+const DEMO = new URLSearchParams(location.search).has('demo');
+let profile = null, db, auth, stop = null;
 const $ = id => document.getElementById(id);
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
-const MAX_SCORE = 100;
-const cap = v => Math.min(MAX_SCORE, Math.max(0, num(v)));   // scores never show above 100
+const yn = v => v ? 'Yes' : 'No';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ms = t => !t ? 0 : typeof t === 'number' ? t : (t.toMillis ? t.toMillis() : 0);
-function ago(t) { if (!t) return 'never'; const d = Math.max(0, (Date.now() - t) / 1000);
-  return d < 60 ? 'just now' : d < 3600 ? Math.floor(d/60) + ' min ago' : d < 86400 ? Math.floor(d/3600) + ' h ago' : Math.floor(d/86400) + ' d ago'; }
 function status(t, k) { const s = $('status'); s.textContent = t; s.className = 'pill ' + (k || ''); }
+function showApp(on) { $('app').classList.toggle('hidden', !on); $('login').classList.toggle('hidden', on); }
 
 function treeSVG(health) {
   const h = Math.min(100, Math.max(0, num(health))), f = `hsl(${Math.round(20 + h * 1.1)} 60% ${28 + h * .1}%)`; // brown to green
   return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="27" y="40" width="6" height="16" fill="#6b4a22"/>
     <polygon points="30,4 48,34 12,34" fill="${f}"/><polygon points="30,16 53,48 7,48" fill="${f}" opacity=".9"/></svg>`;
 }
-function card(title, t, score) {
-  t = t || {};
-  const rows = [['Tree Health', num(t.health)], ['Tree Condition', t.condition], ['Watered Today?', t.wateredToday ? 'Yes' : 'No'],
-    ['Soil Quality', t.soilQuality], ['Light Exposure', t.lightExposure]];
-  return `<div class="gcard"><div class="banner">${esc(title)}</div>${treeSVG(t.health)}<h3>${esc(t.name || 'Tree Name')}</h3>
-    <div class="rows">${rows.map(r => `<div class="row">${r[0]}: ${esc(r[1] ?? '—')}</div>`).join('')}
-    ${score != null ? `<div class="row score">Total Score: ${esc(score)}</div>` : ''}</div></div>`;
-}
-
 function renderPlayer() {
-  if (!profile) {
-    $('player').innerHTML = '<p class="notice">Loading your game profile…</p>';
-    return;
-  }
-  const last = saves.length ? Math.max(...saves.map(s => ms(s.updatedAt))) : 0;
-  $('player').innerHTML = `<div class="name">${esc(profile.username)}</div><div class="sub">Joined ${profile.createdAt ? new Date(ms(profile.createdAt)).toLocaleDateString() : '—'}</div>
-    <div class="facts"><span class="pill">Best score ${cap(profile.bestScore)}</span><span class="pill">${num(profile.runsCompleted)} runs completed</span>
-    <span class="pill">${saves.length} saves</span><span class="pill">Last saved ${ago(last)}</span></div>`;
-}
-function renderSaves() {
-  $('saves').innerHTML = saves.length ? saves.map(s => `<button class="save ${s.id === selected ? 'on' : ''}" data-id="${esc(s.id)}">${esc(s.saveName || 'Run')}
-    <small>Day ${num(s.day)} · ${s.status === 'completed' ? 'Completed, score ' + cap(s.finalScore) : 'In progress'}</small></button>`).join('')
-    : '<span class="notice">No saves yet.</span>';
+  if (!profile) { $('player').innerHTML = '<p class="notice">Loading your game data…</p>'; return; }
+  const t = profile.tree || {}, h = profile.hiddenInfo || {};
+  const out = h.Win ? 'Won' : h.GameOver ? 'Game over' : 'In progress';
+  $('player').innerHTML = `<div class="name">${esc(profile.playerName || profile.email || 'Player')}</div><div class="sub">${esc(t.information || '')}</div>
+    <div class="facts"><span class="pill live">${out}</span><span class="pill">Day ${num(t.GameDay)}</span><span class="pill">${esc(t.growthStage || 'Seedling')}</span>
+    <span class="pill">Score ${num(h.Score)}</span><span class="pill">Coins ${num(h.Coins)}</span></div>`;
 }
 function renderCards() {
-  const s = saves.find(x => x.id === selected);
-  if (!s) { $('cards').innerHTML = '<span class="hint">Pick a save to see its tree.</span>'; return; }
-  const day = s.dayComplete ? card(`Day ${num(s.dayComplete.day)} Complete!`, s.dayComplete) : card(`Day ${num(s.day)} in progress`, s.tree);
-  const fin = s.status === 'completed' ? card('Congratulations!', s.tree, cap(s.finalScore))
-    : '<span class="hint">This run is still going. The final score appears here when the run is finished.</span>';
-  $('cards').innerHTML = day + fin;
+  if (!profile) { $('cards').innerHTML = ''; return; }
+  const t = profile.tree || {}, h = profile.hiddenInfo || {};
+  const rows = [['Tree Health', num(t.treeHealth)], ['Tree Condition', t.treeCondition], ['Hydration', t.hydration], ['Soil Quality', t.soilQuality],
+    ['Light Exposure', t.lightExposure], ['Growth Stage', t.growthStage], ['Next Stage In', t.timeUntilNextStage]];
+  $('cards').innerHTML = `<div class="gcard"><div class="banner">Day ${num(t.GameDay)}</div>${treeSVG(t.treeHealth)}<h3>${esc(t.treeName || 'Tree Name')}</h3>
+    <div class="rows">${rows.map(r => `<div class="row">${r[0]}: ${esc(r[1] ?? '—')}</div>`).join('')}<div class="row score">Score: ${num(h.Score)}</div></div></div>`;
 }
-function renderBoard() {
-  const rows = PLACEHOLDERS.map(p => ({ ...p, me: false }));
-  realBoard.forEach(r => rows.push({ id: r.id, name: r.username, score: cap(r.bestScore), me: !!profile && r.id === profile.id, real: true }));
-  rows.sort((a, b) => b.score - a.score || (b.real ? 1 : 0) - (a.real ? 1 : 0));
-  const myIdx = rows.findIndex(r => r.me);
-  let shown = rows.slice(0, LB_SIZE).map((r, i) => ({ r, rank: i + 1 }));
-  if (myIdx >= LB_SIZE) shown = shown.slice(0, LB_SIZE - 1).concat([{ gap: 1 }, { r: rows[myIdx], rank: myIdx + 1 }]);
-  const rank = myIdx >= 0 ? myIdx + 1 : null, delta = lastRank && rank ? lastRank - rank : 0; if (rank) lastRank = rank;
-  $('lb').innerHTML = shown.map(s => {
-    if (s.gap) return '<li class="gap" aria-hidden="true">⋮</li>';
-    const nm = esc(s.r.name);
-    const mv = s.r.me && delta ? `<span class="move ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</span>` : '';
-    return `<li class="${s.r.me ? 'me' : ''}"><span class="rank">${s.rank}</span><span class="nm">${nm}${mv}</span><span class="pts">${s.r.score}</span></li>`;
-  }).join('');
+function renderCare() {
+  if (!profile) { $('care').innerHTML = ''; return; }
+  const t = profile.tree || {}, h = profile.hiddenInfo || {}, hy = profile.hydrationInfo || {}, so = profile.SoilQualityInfo || {};
+  const rows = [['Water level', num(hy.HydrationValue)], ['Watering', hy.OverWatered ? 'Over-watered' : hy.UnderWatered ? 'Under-watered' : 'Balanced'],
+    ['Fertiliser level', num(so.FertiliseValue)], ['Fertiliser', so.OverFertilised ? 'Over-fertilised' : so.UnderFertilised ? 'Under-fertilised' : 'Balanced'],
+    ['Recommended', t.recommendedFertiliser], ['Water', t.waterFrequency], ['Last watered', t.timeSinceLastWatering],
+    ['Equipped item', hy.EquippedItem || 'None'], ['Watering can', yn(h.WateringCanBought)], ['Spray bottle', yn(h.SprayBottleBought)], ['Task done', yn(h.taskDone)]];
+  $('care').innerHTML = rows.map(r => `<li><span>${r[0]}</span><b>${esc(r[1] ?? '—')}</b></li>`).join('');
 }
-function renderAll() { renderPlayer(); renderSaves(); renderCards(); renderBoard(); }
+function renderAll() { renderPlayer(); renderCards(); renderCare(); }
 
-$('saves').addEventListener('click', e => { const b = e.target.closest('.save'); if (b) { selected = b.dataset.id; renderSaves(); renderCards(); } });
-
-function showApp(on) { $('app').classList.toggle('hidden', !on); $('login').classList.toggle('hidden', on); }
 function startDemo() {
   showApp(true); $('logout').classList.add('hidden'); status('Demo data', 'warn');
-  const t = { name: 'Old Oak', health: 100, condition: 'Good', wateredToday: true, soilQuality: 'Good', lightExposure: 'Good' };
-  profile = { id: 'demo', username: 'DemoPlayer', bestScore: 60, runsCompleted: 1, createdAt: Date.now() - 864e5 };
-  saves = [{ id: 'a', saveName: 'Run 2', status: 'in_progress', day: 3, tree: t, dayComplete: { ...t, day: 2, health: 82 }, updatedAt: Date.now() - 6e4 },
-           { id: 'b', saveName: 'Run 1', status: 'completed', day: 5, tree: t, dayComplete: { ...t, day: 5 }, finalScore: 100, updatedAt: Date.now() - 864e5 }];
-  selected = 'a'; realBoard = [{ id: 'demo', username: 'DemoPlayer', bestScore: 60 }]; renderAll();
-  setInterval(() => { realBoard[0].bestScore = Math.min(MAX_SCORE, realBoard[0].bestScore + 8); renderAll(); }, 3500);
+  profile = { playerName: 'DemoPlayer', tree: { GameDay: 3, growthStage: 'Sprout', hydration: 'Good', information: 'A healthy young tree.', lightExposure: 'High',
+      recommendedFertiliser: 'Compost', soilQuality: 'Good', timeSinceLastWatering: 'Just watered', timeUntilNextStage: '4 days', treeCondition: 'Good',
+      treeHealth: 82, treeName: 'My Tree', waterFrequency: 'Every 2 days' },
+    hiddenInfo: { Score: 40, Coins: 25, Win: false, GameOver: false, taskDone: true, WateringCanBought: true, SprayBottleBought: false },
+    hydrationInfo: { HydrationValue: 60, EquippedItem: 'Watering Can' }, SoilQualityInfo: { FertiliseValue: 70 } };
+  renderAll();
 }
-let db, auth, refs = [];
+
 const AUTH_MSG = {
   'auth/invalid-email': "That email address doesn't look right.",
   'auth/missing-password': 'Enter your password.',
@@ -202,9 +170,6 @@ const AUTH_MSG = {
   'auth/network-request-failed': 'Network error. Check your connection and try again.'
 };
 const fail = e => { console.warn(e); status(/permission/i.test((e.code || '') + e.message) ? 'No permission (check rules)' : 'Connection error', 'bad'); };
-const list = snap => { const out = []; snap.forEach(c => { out.push({ id: c.key, ...c.val() }); }); return out; };
-function listen(ref, cb) { ref.on('value', cb, fail); refs.push(ref); }
-function stopListening() { refs.forEach(r => r.off()); refs = []; }
 
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -219,23 +184,20 @@ $('loginForm').addEventListener('submit', async e => {
 $('logout').addEventListener('click', () => auth.signOut());
 
 async function onUser(user) {
-  stopListening(); profile = null; saves = []; selected = null; realBoard = []; lastRank = null;
+  if (stop) { stop(); stop = null; }
+  profile = null;
   if (!user) { showApp(false); $('password').value = ''; return; }
   try {
-    const me = await db.ref('users/' + user.uid).once('value');   // confirm this login has a game profile
-    if (!me.exists()) {
+    const ref = db.ref('players/' + user.uid);
+    const snap = await ref.once('value');   // confirm this login has game data
+    if (!snap.exists()) {
       await auth.signOut();
-      $('loginErr').textContent = 'No game profile found for this account. Play the game once, then log in again.';
+      $('loginErr').textContent = 'No game data found for this account. Play the game once, then log in again.';
       return;
     }
     showApp(true); status('Live from game', 'live'); renderAll();
-    listen(db.ref('users/' + user.uid), u => { profile = u.exists() ? { id: user.uid, ...u.val() } : null; renderAll(); });
-    listen(db.ref('saves/' + user.uid).orderByChild('updatedAt'), sv => {
-      saves = list(sv).reverse();
-      if (!saves.some(x => x.id === selected)) selected = saves.length ? saves[0].id : null;
-      renderAll();
-    });
-    listen(db.ref('leaderboard').orderByChild('bestScore').limitToLast(LB_SIZE + 2), b => { realBoard = list(b); renderBoard(); });
+    const cb = ref.on('value', s => { profile = s.exists() ? { email: user.email, ...s.val() } : null; renderAll(); }, fail);
+    stop = () => ref.off('value', cb);
   } catch (x) {
     console.warn(x); await auth.signOut();
     $('loginErr').textContent = 'Could not load your game data. Check the database rules, then try again.';
@@ -246,9 +208,7 @@ function startLive() {
   db = firebase.database(); auth = firebase.auth();
   auth.onAuthStateChanged(onUser);
 }
-renderAll();
 try { DEMO ? startDemo() : startLive(); } catch (e) { console.error(e); status('Could not connect', 'bad'); }
-setInterval(renderPlayer, 30000);
 </script>
 </body>
 </html>
