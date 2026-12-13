@@ -179,6 +179,18 @@ public class TreeInspect : MonoBehaviour
                 return;
             }
 
+            bool hasAnyGameData =
+                snapshot.Child("tree").Exists ||
+                snapshot.Child("hiddenInfo").Exists ||
+                snapshot.Child("hydrationInfo").Exists ||
+                snapshot.Child("SoilQualityInfo").Exists;
+
+            if (!hasAnyGameData)
+            {
+                onComplete?.Invoke(PlayerDataReadStatus.NotFound);
+                return;
+            }
+
             // Get all four sections
             string treeJson = snapshot.Child("tree").GetRawJsonValue();
             string hiddenJson = snapshot.Child("hiddenInfo").GetRawJsonValue();
