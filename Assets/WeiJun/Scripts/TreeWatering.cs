@@ -38,6 +38,32 @@ public class TreeWatering : MonoBehaviour
     public Slider HydrationSlider;
     public TMP_Text HydrationValueText;
 
+    [Header("Hydration Slider Sections")]
+    public Image UnderWateredSection;
+    public Image GoodHydrationSection;
+    public Image ExcellentHydrationSection;
+    public Image OverWateredSection;
+
+    private void SetSectionWidth(Image section, float start, float end)
+    {
+        RectTransform rect = section.GetComponent<RectTransform>();
+
+        rect.anchorMin = new Vector2(start, 0);
+        rect.anchorMax = new Vector2(end, 1);
+
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
+    public void UpdateHydrationSliderSections()
+    {
+        SetSectionWidth(UnderWateredSection, 0f, 0.25f);
+
+        SetSectionWidth(GoodHydrationSection, 0.25f, 0.5f);
+
+        SetSectionWidth(ExcellentHydrationSection, 0.5f, 0.75f);
+
+        SetSectionWidth(OverWateredSection, 0.75f, 1f);
+    }
     public void UpdateHydrationSlider()
     {
         switch (treeInspect.GrowthStageNO)
@@ -68,6 +94,8 @@ public class TreeWatering : MonoBehaviour
         );
 
         HydrationValueText.text = treeInspect.HydrationValue.ToString();
+
+        UpdateHydrationSliderSections();
     }
 
     public void Start()

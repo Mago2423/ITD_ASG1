@@ -158,6 +158,7 @@ public class TreeHealth : MonoBehaviour
                 }
 
                 treeFertiliser.UpdateSoilSlider();
+                treeWatering.UpdateHydrationSlider();
 
                 Debug.Log("DaySkip Ran");
             });

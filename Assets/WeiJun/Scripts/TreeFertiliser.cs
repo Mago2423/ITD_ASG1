@@ -116,19 +116,14 @@ public class TreeFertiliser : MonoBehaviour
 
         float total = overFertilisedThreshold * 1.2f;
 
-        SetSectionWidth(UnderFertilisedSection, 0f, goodThreshold / total);
+        //cell size of the different conditions on the slider
+        SetSectionWidth(UnderFertilisedSection, 0f, 0.25f);
 
-        SetSectionWidth(GoodSection,
-            goodThreshold / total,
-            excellentThreshold / total);
+        SetSectionWidth(GoodSection, 0.25f, 0.5f);
 
-        SetSectionWidth(ExcellentSection,
-        excellentThreshold / total,
-        overFertilisedThreshold / total);
+        SetSectionWidth(ExcellentSection, 0.5f, 0.75f);
 
-        SetSectionWidth(OverFertilisedSection,
-        overFertilisedThreshold / total,
-        1f);
+        SetSectionWidth(OverFertilisedSection, 0.75f, 1f);
     }
 
     private void SetSectionWidth(Image section, float start, float end)
