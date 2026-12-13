@@ -57,16 +57,22 @@ public class TreeHealth : MonoBehaviour
             if (!success)
                 return;
 
+            // Update claim button.
             mainUI.UpdateClaimButton();
 
-            // Refresh the tree prefab based on saved growth stage.
+            // Refresh tree prefab based on saved growth stage.
             treeInspect.imageTracker.RefreshTreePrefabs();
 
             // Refresh particle effects based on saved hydration.
             treeWatering.TreeParticleEffects();
 
-            Debug.Log("Plant prefab and particle effects refreshed!");
+            // Refresh fertiliser slider based on saved soil quality.
+            treeFertiliser.UpdateSoilSlider();
 
+            // Refresh hydration slider based on saved hydration.
+            treeWatering.UpdateHydrationSlider();
+
+            Debug.Log("Plant prefab, particle effects and sliders refreshed!");
         });
     }
 
