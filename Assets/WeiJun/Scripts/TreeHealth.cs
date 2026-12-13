@@ -51,29 +51,6 @@ public class TreeHealth : MonoBehaviour
         endOfDayPanel.SetActive(false);
         WinScreen.SetActive(false);
         GameoverScreen.SetActive(false);
-
-        treeInspect.ReadTree(success =>
-        {
-            if (!success)
-                return;
-
-            // Update claim button.
-            mainUI.UpdateClaimButton();
-
-            // Refresh tree prefab based on saved growth stage.
-            treeInspect.imageTracker.RefreshTreePrefabs();
-
-            // Refresh particle effects based on saved hydration.
-            treeWatering.TreeParticleEffects();
-
-            // Refresh fertiliser slider based on saved soil quality.
-            treeFertiliser.UpdateSoilSlider();
-
-            // Refresh hydration slider based on saved hydration.
-            treeWatering.UpdateHydrationSlider();
-
-            Debug.Log("Plant prefab, particle effects and sliders refreshed!");
-        });
     }
 
     

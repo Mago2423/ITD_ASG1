@@ -7,6 +7,13 @@ using System;
 
 public class TreeInspect : MonoBehaviour
 {
+    public enum PlayerDataReadStatus
+    {
+        Loaded,
+        NotFound,
+        Failed
+    }
+
     public GameObject panel;
 
     //Tree Inspect Panel TMP_Text references
@@ -72,14 +79,14 @@ public class TreeInspect : MonoBehaviour
     {
         panel.SetActive(false);
 
-        ReadPlayerData(success =>
+        ReadPlayerDataWithStatus(status =>
         {
-            if (success)
+            if (status == PlayerDataReadStatus.Loaded)
             {
-                treeHealthScript.mainUI.RefreshEquipmentButtons();
                 Debug.Log("Existing player data loaded!");
+                RefreshLoadedTreeState();
             }
-            else
+            else if (status == PlayerDataReadStatus.NotFound)
             {
                 Debug.Log("No player data found. Creating default data...");
 
@@ -87,11 +94,27 @@ public class TreeInspect : MonoBehaviour
 
                 UpdateData(() =>
                 {
-                    treeHealthScript.mainUI.RefreshEquipmentButtons();
                     Debug.Log("New player data created successfully!");
+                    RefreshLoadedTreeState();
                 });
             }
+            else
+            {
+                Debug.LogError("Player data could not be loaded. Existing data was not replaced.");
+            }
         });
+    }
+
+    private void RefreshLoadedTreeState()
+    {
+        UpdateTreeUI();
+        treeHealthScript.mainUI.UpdateClaimButton();
+        treeHealthScript.mainUI.RefreshEquipmentButtons();
+        imageTracker.RefreshTreePrefabs();
+        treeHealthScript.treeWatering.TreeParticleEffects();
+        treeHealthScript.treeFertiliser.UpdateSoilSlider();
+        treeHealthScript.treeWatering.UpdateHydrationSlider();
+        Debug.Log("Tree state and sliders refreshed from loaded data.");
     }
 
     public DatabaseReference GetPlayerReference()
@@ -111,11 +134,17 @@ public class TreeInspect : MonoBehaviour
 
     public void ReadPlayerData(Action<bool> onComplete = null)
     {
+        ReadPlayerDataWithStatus(status =>
+            onComplete?.Invoke(status == PlayerDataReadStatus.Loaded));
+    }
+
+    public void ReadPlayerDataWithStatus(Action<PlayerDataReadStatus> onComplete)
+    {
         DatabaseReference playerRef = GetPlayerReference();
 
         if (playerRef == null)
         {
-            onComplete?.Invoke(false);
+            onComplete?.Invoke(PlayerDataReadStatus.Failed);
             return;
         }
 
@@ -124,23 +153,29 @@ public class TreeInspect : MonoBehaviour
             if (task.IsFaulted)
             {
                 Debug.LogError(task.Exception);
-                onComplete?.Invoke(false);
+                onComplete?.Invoke(PlayerDataReadStatus.Failed);
                 return;
             }
 
             if (task.IsCanceled)
             {
                 Debug.LogError("Player data read cancelled!");
-                onComplete?.Invoke(false);
+                onComplete?.Invoke(PlayerDataReadStatus.Failed);
                 return;
             }
 
             DataSnapshot snapshot = task.Result;
 
-            if (snapshot == null || !snapshot.Exists)
+            if (snapshot == null)
             {
-                Debug.LogError("Player data does not exist!");
-                onComplete?.Invoke(false);
+                Debug.LogError("Player data read returned no snapshot.");
+                onComplete?.Invoke(PlayerDataReadStatus.Failed);
+                return;
+            }
+
+            if (!snapshot.Exists)
+            {
+                onComplete?.Invoke(PlayerDataReadStatus.NotFound);
                 return;
             }
 
@@ -157,7 +192,7 @@ public class TreeInspect : MonoBehaviour
                 string.IsNullOrEmpty(soilJson))
             {
                 Debug.LogError("Some player data sections are missing!");
-                onComplete?.Invoke(false);
+                onComplete?.Invoke(PlayerDataReadStatus.Failed);
                 return;
             }
 
@@ -178,7 +213,7 @@ public class TreeInspect : MonoBehaviour
 
             Debug.Log("All player data loaded successfully!");
 
-            onComplete?.Invoke(true);
+            onComplete?.Invoke(PlayerDataReadStatus.Loaded);
         });
     }
 
@@ -201,13 +236,8 @@ public class TreeInspect : MonoBehaviour
     
     public void TogglePanel()
     {
-        ReadTree(success =>
-        {
-            if (!success)
-                return;
-
-            panel.SetActive(!panel.activeSelf);
-        });
+        UpdateTreeUI();
+        panel.SetActive(!panel.activeSelf);
     }
 
     public void UpdateData(Action onComplete)

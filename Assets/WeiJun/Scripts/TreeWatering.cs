@@ -97,24 +97,6 @@ public class TreeWatering : MonoBehaviour
         UpdateHydrationSliderSections();
     }
 
-    public void Start()
-    {
-        treeInspect.ReadTree(success =>
-        {
-            if (!success)
-            {
-                Debug.LogError("Failed to load tree data for hydration slider.");
-                return;
-            }
-
-            UpdateHydrationSlider();
-            treeFertiliser.UpdateSoilSlider();
-            mainUI.RefreshEquipmentButtons();
-
-            Debug.Log("Hydration slider updated at start!");
-        });
-        
-    }
     public void WaterTree()
     {
         // Preserve the selected equipment values before reading Firebase
@@ -474,30 +456,18 @@ public class TreeWatering : MonoBehaviour
             return;
         }
 
-        treeInspect.ReadTree(success =>
-        {
-            if (!success)
-            {
-                Debug.LogError("Failed to load tree data!");
-                return;
-            }
+        if (HydrationSlider != null)
+            UpdateHydrationSlider();
+        else
+            Debug.LogError("Hydration Slider is not connected!");
 
-            // Update hydration slider
-            if (HydrationSlider != null)
-                UpdateHydrationSlider();
-            else
-                Debug.LogError("Hydration Slider is not connected!");
+        if (treeFertiliser != null)
+            treeFertiliser.UpdateSoilSlider();
 
-            // Update soil slider
-            if (treeFertiliser != null)
-                treeFertiliser.UpdateSoilSlider();
+        if (mainUI != null)
+            mainUI.RefreshEquipmentButtons();
 
-            // Refresh equipment buttons
-            if (mainUI != null)
-                mainUI.RefreshEquipmentButtons();
-
-            Debug.Log("Tree UI initialized successfully!");
-        });
+        Debug.Log("Tree UI initialized from loaded data.");
     }
 
 
