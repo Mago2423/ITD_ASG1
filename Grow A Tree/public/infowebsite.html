@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sapling — Tree Records</title>
+<title>Arboretum — Tree Records</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <style>
 :root { --bg:#0b1a0b; --card:rgba(22,48,22,.75); --line:rgba(74,222,128,.14); --accent:#f0a030; --green:#4ade80;
   --text:#e2f0e0; --muted:#8faa8f; --display:Georgia,'Times New Roman',serif; --body:system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -44,14 +45,38 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1100px;marg
 .lb a{color:inherit} .lb li.gap{display:block;text-align:center;color:var(--muted);padding:0;border:0}
 .move{font-size:.7rem;margin-left:6px;font-weight:700} .move.up{color:var(--green)} .move.down{color:#fca5a5}
 .notice{color:var(--muted);line-height:1.6;font-size:.92rem}
+.hidden{display:none!important}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px}
+.login-card .brand{text-align:center}
+.login-card .tag{color:var(--muted);text-align:center;font-size:.9rem;margin:4px 0 20px;line-height:1.5}
+.login-card form{flex-direction:column;gap:12px}
+.login-card label{font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.login-card input{width:100%}
+.login-card button{padding:10px;font-size:1rem}
+.login-card button:disabled{opacity:.6;cursor:wait}
+.err{min-height:1.3em;color:#fca5a5;font-size:.88rem;line-height:1.4}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<section id="login" class="hidden" aria-label="Log in">
+  <div class="login-card">
+    <div class="brand">Sapling</div>
+    <p class="tag">Log in with the email and password you use in the game to see your game records.</p>
+    <form id="loginForm" novalidate>
+      <label>Email<input id="email" type="email" autocomplete="email"></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password"></label>
+      <div class="err" id="loginErr" role="alert"></div>
+      <button id="loginBtn">Log in</button>
+    </form>
+  </div>
+</section>
+<div id="app" class="hidden">
 <header>
   <div class="brand">Sapling</div>
-  <form id="find"><input id="q" placeholder="Enter a username" aria-label="Username" autocomplete="off"><button>View tree</button></form>
   <span class="pill" id="status">Connecting…</span>
+  <button id="logout" type="button">Log out</button>
 </header>
 <main>
   <div class="stack">
@@ -61,6 +86,7 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1100px;marg
   </div>
   <aside class="panel" aria-label="Leaderboard"><h2>Leaderboard</h2><ol class="lb" id="lb"></ol></aside>
 </main>
+</div>
 
 <script>
 /* =====================================================================
@@ -72,7 +98,8 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1100px;marg
                              finalScore, createdAt, updatedAt, completedAt
    usernames/{usernameLower} = uid     (website lookup, and keeps usernames unique)
    leaderboard/{uid}         username, bestScore, updatedAt
-   Open as  infowebsite.html?user=USERNAME   (or ?demo for sample data)
+   Website login = Firebase Auth (same email/password as the game). It reads users/{uid}, saves/{uid} and leaderboard.
+   Open as  infowebsite.html?demo  for sample data without logging in.
    ===================================================================== */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAZ2_VxTslBu3G914Cgia24Bb4KAByGZ-o", authDomain: "dda-x-itd-asg1.firebaseapp.com",
@@ -86,7 +113,6 @@ const LB_SIZE = 8;
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
-const WANTED = (params.get('user') || '').trim();
 let profile = null, saves = [], selected = null, realBoard = [], lastRank = null, subscribedTo = null;
 const $ = id => document.getElementById(id);
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
@@ -114,8 +140,7 @@ function card(title, t, score) {
 
 function renderPlayer() {
   if (!profile) {
-    $('player').innerHTML = `<p class="notice">${WANTED ? `No player named <b>${esc(WANTED)}</b> yet. Check the spelling, or create the account in the game first.`
-      : 'Enter your in-game username above to see your tree records. Everything you play is saved online, so you can check it here any time, even when the game is closed.'}</p>`;
+    $('player').innerHTML = '<p class="notice">Loading your game profile…</p>';
     return;
   }
   const last = saves.length ? Math.max(...saves.map(s => ms(s.updatedAt))) : 0;
@@ -146,7 +171,7 @@ function renderBoard() {
   const rank = myIdx >= 0 ? myIdx + 1 : null, delta = lastRank && rank ? lastRank - rank : 0; if (rank) lastRank = rank;
   $('lb').innerHTML = shown.map(s => {
     if (s.gap) return '<li class="gap" aria-hidden="true">⋮</li>';
-    const nm = s.r.real ? `<a href="?user=${encodeURIComponent(s.r.name)}">${esc(s.r.name)}</a>` : esc(s.r.name);
+    const nm = esc(s.r.name);
     const mv = s.r.me && delta ? `<span class="move ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</span>` : '';
     return `<li class="${s.r.me ? 'me' : ''}"><span class="rank">${s.rank}</span><span class="nm">${nm}${mv}</span><span class="pts">${s.r.score}</span></li>`;
   }).join('');
@@ -154,11 +179,10 @@ function renderBoard() {
 function renderAll() { renderPlayer(); renderSaves(); renderCards(); renderBoard(); }
 
 $('saves').addEventListener('click', e => { const b = e.target.closest('.save'); if (b) { selected = b.dataset.id; renderSaves(); renderCards(); } });
-$('find').addEventListener('submit', e => { e.preventDefault(); const v = $('q').value.trim(); if (v) location.search = '?user=' + encodeURIComponent(v); });
-$('q').value = WANTED;
 
+function showApp(on) { $('app').classList.toggle('hidden', !on); $('login').classList.toggle('hidden', on); }
 function startDemo() {
-  status('Demo data', 'warn');
+  showApp(true); $('logout').classList.add('hidden'); status('Demo data', 'warn');
   const t = { name: 'Old Oak', health: 100, condition: 'Good', wateredToday: true, soilQuality: 'Good', lightExposure: 'Good' };
   profile = { id: 'demo', username: 'DemoPlayer', bestScore: 60, runsCompleted: 1, createdAt: Date.now() - 864e5 };
   saves = [{ id: 'a', saveName: 'Run 2', status: 'in_progress', day: 3, tree: t, dayComplete: { ...t, day: 2, health: 82 }, updatedAt: Date.now() - 6e4 },
@@ -166,31 +190,61 @@ function startDemo() {
   selected = 'a'; realBoard = [{ id: 'demo', username: 'DemoPlayer', bestScore: 60 }]; renderAll();
   setInterval(() => { realBoard[0].bestScore = Math.min(MAX_SCORE, realBoard[0].bestScore + 8); renderAll(); }, 3500);
 }
-function startLive() {
-  firebase.initializeApp(FIREBASE_CONFIG);
-  const db = firebase.database();
-  const fail = e => { console.warn(e); status(/permission/i.test((e.code || '') + e.message) ? 'No permission (check rules)' : 'Connection error', 'bad'); };
-  const list = snap => { const out = []; snap.forEach(c => { out.push({ id: c.key, ...c.val() }); }); return out; };
-  db.ref('leaderboard').orderByChild('bestScore').limitToLast(LB_SIZE + 2)
-    .on('value', s => { realBoard = list(s); renderBoard(); }, fail);
-  renderAll();
-  if (!WANTED) { status('Ready', 'live'); return; }
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(WANTED)) { status('Player not found', 'warn'); return; }
-  db.ref('usernames/' + WANTED.toLowerCase()).on('value', un => {
-    const uid = un.val();
-    if (!uid) { profile = null; saves = []; status('Player not found', 'warn'); return renderAll(); }
-    if (subscribedTo === uid) return;
-    subscribedTo = uid;
-    db.ref('users/' + uid).on('value', u => {
-      profile = u.exists() ? { id: uid, ...u.val() } : null;
-      status(profile ? 'Live from game' : 'Player not found', profile ? 'live' : 'warn'); renderAll();
-    }, fail);
-    db.ref('saves/' + uid).orderByChild('updatedAt').on('value', sv => {
+let db, auth, refs = [];
+const AUTH_MSG = {
+  'auth/invalid-email': "That email address doesn't look right.",
+  'auth/missing-password': 'Enter your password.',
+  'auth/invalid-credential': 'Incorrect email or password.',
+  'auth/wrong-password': 'Incorrect email or password.',
+  'auth/user-not-found': 'No account with that email. Register in the game first.',
+  'auth/user-disabled': 'This account has been disabled.',
+  'auth/too-many-requests': 'Too many attempts. Wait a moment and try again.',
+  'auth/network-request-failed': 'Network error. Check your connection and try again.'
+};
+const fail = e => { console.warn(e); status(/permission/i.test((e.code || '') + e.message) ? 'No permission (check rules)' : 'Connection error', 'bad'); };
+const list = snap => { const out = []; snap.forEach(c => { out.push({ id: c.key, ...c.val() }); }); return out; };
+function listen(ref, cb) { ref.on('value', cb, fail); refs.push(ref); }
+function stopListening() { refs.forEach(r => r.off()); refs = []; }
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('email').value.trim(), pw = $('password').value, err = $('loginErr'), btn = $('loginBtn');
+  err.textContent = '';
+  if (!email || !pw) { err.textContent = 'Enter your email and password.'; return; }
+  btn.disabled = true; btn.textContent = 'Checking…';
+  try { await auth.signInWithEmailAndPassword(email, pw); }
+  catch (x) { err.textContent = AUTH_MSG[x.code] || 'Could not log in. Try again.'; }
+  btn.disabled = false; btn.textContent = 'Log in';
+});
+$('logout').addEventListener('click', () => auth.signOut());
+
+async function onUser(user) {
+  stopListening(); profile = null; saves = []; selected = null; realBoard = []; lastRank = null;
+  if (!user) { showApp(false); $('password').value = ''; return; }
+  try {
+    const me = await db.ref('users/' + user.uid).once('value');   // confirm this login has a game profile
+    if (!me.exists()) {
+      await auth.signOut();
+      $('loginErr').textContent = 'No game profile found for this account. Play the game once, then log in again.';
+      return;
+    }
+    showApp(true); status('Live from game', 'live'); renderAll();
+    listen(db.ref('users/' + user.uid), u => { profile = u.exists() ? { id: user.uid, ...u.val() } : null; renderAll(); });
+    listen(db.ref('saves/' + user.uid).orderByChild('updatedAt'), sv => {
       saves = list(sv).reverse();
       if (!saves.some(x => x.id === selected)) selected = saves.length ? saves[0].id : null;
       renderAll();
-    }, fail);
-  }, fail);
+    });
+    listen(db.ref('leaderboard').orderByChild('bestScore').limitToLast(LB_SIZE + 2), b => { realBoard = list(b); renderBoard(); });
+  } catch (x) {
+    console.warn(x); await auth.signOut();
+    $('loginErr').textContent = 'Could not load your game data. Check the database rules, then try again.';
+  }
+}
+function startLive() {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.database(); auth = firebase.auth();
+  auth.onAuthStateChanged(onUser);
 }
 renderAll();
 try { DEMO ? startDemo() : startLive(); } catch (e) { console.error(e); status('Could not connect', 'bad'); }
