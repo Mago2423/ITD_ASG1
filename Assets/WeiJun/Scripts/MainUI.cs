@@ -88,6 +88,7 @@ public class MainUI : MonoBehaviour
 
     public void ToggleLog()
     {
+        TaskBar.SetActive(!TaskBar.activeSelf);
         treeHealth.ButtonPress1Sound.Play();
         treeHealth.pagesSound.Play();
         Log.SetActive(!Log.activeSelf);
@@ -95,6 +96,7 @@ public class MainUI : MonoBehaviour
     }
     public void ToggleShop()
     {
+        TaskBar.SetActive(!TaskBar.activeSelf);
         treeHealth.ButtonPress1Sound.Play();
         treeHealth.pagesSound.Play();
         Shop.SetActive(!Shop.activeSelf);
@@ -153,6 +155,7 @@ public class MainUI : MonoBehaviour
 
     public void ToggleWatering()
     {
+        TaskBar.SetActive(!TaskBar.activeSelf);
         treeHealth.ButtonPress1Sound.Play();
         treeHealth.pagesSound.Play();
         Watering.SetActive(!Watering.activeSelf);
@@ -160,6 +163,7 @@ public class MainUI : MonoBehaviour
     }
     public void ToggleFertiliser()
     {
+        TaskBar.SetActive(!TaskBar.activeSelf);
         treeHealth.ButtonPress1Sound.Play();
         treeHealth.pagesSound.Play();
         Fertiliser.SetActive(!Fertiliser.activeSelf);
