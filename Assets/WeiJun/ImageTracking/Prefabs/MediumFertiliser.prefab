@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: -3975989695260452821}
   m_Layer: 0
   m_Name: MediumFertiliser
-  m_TagString: Untagged
+  m_TagString: FertilisingEquipment
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -55,7 +55,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.1, y: 0.2, z: 0.1}
+  m_Size: {x: 0.2, y: 0.4, z: 0.2}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &-1437958272379570325
 Rigidbody:
@@ -247,15 +247,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 31599d83c675f6347950442209bc56af, type: 3}
       propertyPath: m_LocalScale.x
-      value: 12
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 31599d83c675f6347950442209bc56af, type: 3}
       propertyPath: m_LocalScale.y
-      value: 21.6
+      value: 36
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 31599d83c675f6347950442209bc56af, type: 3}
       propertyPath: m_LocalScale.z
-      value: 12
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 31599d83c675f6347950442209bc56af, type: 3}
       propertyPath: m_LocalPosition.x

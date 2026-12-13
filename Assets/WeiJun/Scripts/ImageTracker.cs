@@ -70,7 +70,23 @@ public class ImageTracker : MonoBehaviour
 
             if (spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
             {
-                Destroy(spawnedPrefab);
+                if (spawnedPrefab != null)
+                {
+                    if (treeWatering != null &&
+                        treeWatering.TreeTransform == spawnedPrefab.transform)
+                    {
+                        treeWatering.TreeTransform = null;
+                    }
+
+                    if (treeFertiliser != null &&
+                        treeFertiliser.TreeTransform == spawnedPrefab.transform)
+                    {
+                        treeFertiliser.TreeTransform = null;
+                    }
+
+                    Destroy(spawnedPrefab);
+                }
+
                 spawnedPrefabs.Remove(id);
             }
         }
@@ -108,13 +124,24 @@ public class ImageTracker : MonoBehaviour
         // Check whether this physical image already has a spawned object.
         if (spawnedPrefabs.TryGetValue(id, out GameObject spawnedPrefab))
         {
-            // Replace the old tree if its growth stage has changed.
             if (imageName == "MoneyTree" && spawnedPrefab.name != prefab.name)
             {
+                // Clear references to the old tree.
+                if (treeWatering != null)
+                    treeWatering.TreeTransform = null;
+
+                if (treeFertiliser != null)
+                    treeFertiliser.TreeTransform = null;
+
                 Destroy(spawnedPrefab);
+
                 spawnedPrefab = null;
                 spawnedPrefabs.Remove(id);
             }
+        }
+        else
+        {
+            spawnedPrefab = null;
         }
 
         // Create a new instance if one does not exist.

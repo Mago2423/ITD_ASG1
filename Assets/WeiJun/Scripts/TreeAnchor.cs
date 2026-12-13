@@ -11,18 +11,15 @@ public class TreeAnchor : MonoBehaviour
     public GameObject WateringEffectPrefab;
     public GameObject FertiliserEffectPrefab;
 
-    private bool isInteracting = false;
 
     public void OnTriggerEnter(Collider other)
     {
-        if (isInteracting)
-            return;
 
         if (other.CompareTag("WateringEquipment"))
         {
             StartCoroutine(WateringSequence(other));
         }
-        else if (other.CompareTag("FeritilisingEquipment"))
+        else if (other.CompareTag("FertilisingEquipment"))
         {
             StartCoroutine(FertilisingSequence(other));
         }
@@ -30,7 +27,6 @@ public class TreeAnchor : MonoBehaviour
 
     IEnumerator WateringSequence(Collider other)
     {
-        isInteracting = true;
 
         treeWatering.WateringEquipmentPosition = other.transform.position;
         treeWatering.WateringEquipmentRotation = other.transform.rotation;
@@ -55,12 +51,10 @@ public class TreeAnchor : MonoBehaviour
 
         yield return new WaitForSeconds(3f);
 
-        isInteracting = false;
     }
 
     IEnumerator FertilisingSequence(Collider other)
     {
-        isInteracting = true;
 
         treeFertiliser.FertiliserEquipmentPosition = other.transform.position;
         treeFertiliser.FertiliserEquipmentRotation = other.transform.rotation;
@@ -85,6 +79,5 @@ public class TreeAnchor : MonoBehaviour
 
         yield return new WaitForSeconds(3f);
 
-        isInteracting = false;
     }
 }

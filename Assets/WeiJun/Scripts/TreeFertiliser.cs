@@ -6,8 +6,10 @@ using Firebase.Database;
 using UnityEngine.UI;
 
 
+
 public class TreeFertiliser : MonoBehaviour
 {
+    
     public TreeInspect treeInspect;
     public TreeHealth treeHealth;
     public MainUI mainUI;
@@ -26,37 +28,157 @@ public class TreeFertiliser : MonoBehaviour
     public Quaternion FertiliserEquipmentRotation;
     public Transform FertiliserSpawnPoint;
 
+    [Header("Soil Quality Slider")]
+    public Slider SoilSlider;
+    public TMP_Text SoilValueText;
+
+    [Header("Soil Slider Sections")]
+    public Image UnderFertilisedSection;
+    public Image GoodSection;
+    public Image ExcellentSection;
+    public Image OverFertilisedSection;
 
 
+    
+    public void UpdateSoilSlider()
+    {
+        switch (treeInspect.GrowthStageNO)
+        {
+            case 1: // Seedling
+                SoilSlider.maxValue = 90 * 1.2f;
+                break;
+
+            case 2: // Sprout
+                SoilSlider.maxValue = 220 * 1.2f;
+                break;
+
+            case 3: // Sapling
+                SoilSlider.maxValue = 500 * 1.2f;
+                break;
+
+            case 4: // Juvenile
+                SoilSlider.maxValue = 850 * 1.2f;
+                break;
+
+            default:
+                return;
+        }
+
+        SoilSlider.minValue = 0;
+
+        SoilSlider.value = Mathf.Clamp(
+            treeInspect.FertiliseValue,
+            SoilSlider.minValue,
+            SoilSlider.maxValue
+        );
+
+        SoilValueText.text = treeInspect.FertiliseValue.ToString();
+
+        UpdateSoilSliderSections();
+    }
+
+
+    public void UpdateSoilSliderSections()
+    {
+        float goodThreshold = 0;
+        float excellentThreshold = 0;
+        float overFertilisedThreshold = 0;
+
+        switch (treeInspect.GrowthStageNO)
+        {
+            case 1: // Seedling
+                goodThreshold = 30;
+                excellentThreshold = 50;
+                overFertilisedThreshold = 90;
+                break;
+
+            case 2: // Sprout
+                goodThreshold = 100;
+                excellentThreshold = 140;
+                overFertilisedThreshold = 220;
+                break;
+
+            case 3: // Sapling
+                goodThreshold = 250;
+                excellentThreshold = 350;
+                overFertilisedThreshold = 500;
+                break;
+
+            case 4: // Juvenile
+                goodThreshold = 400;
+                excellentThreshold = 550;
+                overFertilisedThreshold = 850;
+                break;
+
+            default:
+                return;
+        }
+
+        float total = overFertilisedThreshold * 1.2f;
+
+        SetSectionWidth(UnderFertilisedSection, 0f, goodThreshold / total);
+
+        SetSectionWidth(GoodSection,
+            goodThreshold / total,
+            excellentThreshold / total);
+
+        SetSectionWidth(ExcellentSection,
+        excellentThreshold / total,
+        overFertilisedThreshold / total);
+
+        SetSectionWidth(OverFertilisedSection,
+        overFertilisedThreshold / total,
+        1f);
+    }
+
+    private void SetSectionWidth(Image section, float start, float end)
+    {
+        RectTransform rect = section.GetComponent<RectTransform>();
+
+        rect.anchorMin = new Vector2(start, 0);
+        rect.anchorMax = new Vector2(end, 1);
+
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
 
     public void FertiliseTree()
     {
+        // Preserve the selected fertiliser before reading Firebase.
+        int selectedFertiliserAmount = treeInspect.FertiliserAmount;
+        string selectedFertiliserItem = treeInspect.FertiliserEquippedItem;
+
         treeInspect.ReadTree(success =>
         {
             if (!success)
                 return;
 
+            // Restore the selected fertiliser after reading Firebase.
+            treeInspect.FertiliserAmount = selectedFertiliserAmount;
+            treeInspect.FertiliserEquippedItem = selectedFertiliserItem;
+
             treeHealth.CalculateGrowthStage();
 
-            // Update fertilise value
+            // Apply fertiliser.
             treeInspect.FertiliseValue += treeInspect.FertiliserAmount;
 
-            // Check Soil condition
+            // Update soil condition.
             UpdateSoilQuality();
             treeHealth.CalculateTreeCondition();
 
-            // Spawn particle effects
+            // Spawn particle effects.
             TreeFertiliserParticleEffects();
 
-            // Save updated data to Firebase
+            // Save updated data to Firebase.
             treeInspect.UpdateData(() =>
             {
-                Debug.Log("Tree Soil Quility data update completed!");
-                Debug.Log("Final Fertilise value: " + treeInspect.FertiliseValue);
-            });
+                Debug.Log("Tree Soil Quality data update completed!");
+                Debug.Log("Fertiliser Amount: " + treeInspect.FertiliserAmount);
+                Debug.Log("Fertiliser Item: " + treeInspect.FertiliserEquippedItem);
+                Debug.Log("Final Fertilise Value: " + treeInspect.FertiliseValue);
 
-            // Update claim button
-            mainUI.UpdateClaimButton();
+                mainUI.UpdateClaimButton();
+            });
         });
     }
     
@@ -69,8 +191,8 @@ public class TreeFertiliser : MonoBehaviour
         {
             Destroy(CurrentFertiliserEquipment);
         }
-        treeInspect.FertiliserAmount = 50; // Set the Fertiliser Amount for the watering can
-        treeInspect.EquippedItem = "FertiliserBig";
+        treeInspect.FertiliserAmount = 200; // Set the Fertiliser Amount for the watering can
+        treeInspect.FertiliserEquippedItem = "FertiliserBig";
 
         treeHealth.ButtonPress2Sound.Play();
         CurrentFertiliserEquipment  = Instantiate(
@@ -93,7 +215,7 @@ public class TreeFertiliser : MonoBehaviour
         {
             Destroy(CurrentFertiliserEquipment);
         }
-        treeInspect.FertiliserAmount = 30; // Set the watering amount for the Spay Bottle
+        treeInspect.FertiliserAmount = 75; // Set the watering amount for the Spay Bottle
         treeInspect.FertiliserEquippedItem = "FertiliserMedium";
 
         treeHealth.ButtonPress2Sound.Play();
@@ -217,6 +339,8 @@ public class TreeFertiliser : MonoBehaviour
                     break;
             }
         }
+
+        UpdateSoilSlider();
 
         Debug.Log("UpdateSoilQuality Ran");
     }

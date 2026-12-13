@@ -94,6 +94,7 @@ public class TreeHealth : MonoBehaviour
             // Update health once
             UpdateTreeHealth();
             TotalScoreCalculate();
+            
 
             // Determine game outcome before saving
             if (treeInspect.treeHealth <= 0)
@@ -156,6 +157,8 @@ public class TreeHealth : MonoBehaviour
                     mainUI.TaskBar.SetActive(true);
                 }
 
+                treeFertiliser.UpdateSoilSlider();
+
                 Debug.Log("DaySkip Ran");
             });
         });
@@ -164,12 +167,11 @@ public class TreeHealth : MonoBehaviour
     public void CloseEndOfDayPanel()
     {
         ButtonPress1Sound.Play();
-        //this panel includes the days data
-        endOfDayPanel.SetActive(!endOfDayPanel.activeSelf);
         // Apply dehydration AFTER showing the panel
         treeWatering.DehydrationDay();
         treeFertiliser.SoilDeteriorationDay();
         TreeGrowthStageCalculate();
+        endOfDayPanel.SetActive(false);
         mainUI.NavBar.SetActive(true);
         mainUI.ToggleTaskBar();
 

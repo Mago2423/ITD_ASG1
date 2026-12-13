@@ -34,6 +34,42 @@ public class TreeWatering : MonoBehaviour
     public Button WateringCanSpawnButton;
     public Button SprayBottleSpawnButton;
 
+    [Header("Hydration Slider")]
+    public Slider HydrationSlider;
+    public TMP_Text HydrationValueText;
+
+    public void UpdateHydrationSlider()
+    {
+        switch (treeInspect.GrowthStageNO)
+        {
+            case 1: // Seedling
+                HydrationSlider.maxValue = 90;
+                break;
+
+            case 2: // Sprout
+                HydrationSlider.maxValue = 220;
+                break;
+
+            case 3: // Sapling
+                HydrationSlider.maxValue = 500;
+                break;
+
+            case 4: // Juvenile
+                HydrationSlider.maxValue = 850;
+                break;
+        }
+
+        HydrationSlider.minValue = 0;
+
+        HydrationSlider.value = Mathf.Clamp(
+            treeInspect.HydrationValue,
+            HydrationSlider.minValue,
+            HydrationSlider.maxValue
+        );
+
+        HydrationValueText.text = treeInspect.HydrationValue.ToString();
+    }
+
     public void Start()
     {
         WateringCanSpawnButton.interactable = treeInspect.WateringCanBought;
@@ -92,7 +128,7 @@ public class TreeWatering : MonoBehaviour
         {
             Destroy(CurrentWateringEquipment);
         }
-        treeInspect.WateringAmount = 50; // Set the watering amount for the watering can
+        treeInspect.WateringAmount = 200; // Set the watering amount for the watering can
         treeInspect.EquippedItem = "Watering Can";
 
         treeHealth.ButtonPress2Sound.Play();
@@ -116,7 +152,7 @@ public class TreeWatering : MonoBehaviour
         {
             Destroy(CurrentWateringEquipment);
         }
-        treeInspect.WateringAmount = 10; // Set the watering amount for the Spay Bottle
+        treeInspect.WateringAmount = 20; // Set the watering amount for the Spay Bottle
         treeInspect.EquippedItem = "Spray Bottle";
 
         treeHealth.ButtonPress2Sound.Play();
@@ -140,7 +176,7 @@ public class TreeWatering : MonoBehaviour
         {
             Destroy(CurrentWateringEquipment);
         }
-        treeInspect.WateringAmount = 20; // Set the watering amount for the small squeeze bottle
+        treeInspect.WateringAmount = 75; // Set the watering amount for the small squeeze bottle
         treeInspect.EquippedItem = "Small Squeeze Bottle";
         
         treeHealth.ButtonPress2Sound.Play();
@@ -240,6 +276,8 @@ public class TreeWatering : MonoBehaviour
                     break;
             }
         }
+
+        UpdateHydrationSlider();
 
         Debug.Log("UpdateHydration Ran");
     }
